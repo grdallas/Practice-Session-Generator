@@ -88,13 +88,12 @@
 
         .header {
             text-align: center;
-            margin: -2rem -2rem 2rem;
+            /* Full-bleed: calc(-50vw + 50%) reaches exactly to the screen edge at
+               any width. The old fixed -2rem overshot it, so the page scrolled sideways. */
+            margin: -2rem calc(-50vw + 50%) 2rem;
             background: var(--ink);
             color: var(--paper);
             padding: 1.8rem 2rem 0;
-        }
-        @media (min-width: 840px) {
-            .header { margin-left: calc(-50vw + 50% - 2rem); margin-right: calc(-50vw + 50% - 2rem); padding-left: 2rem; padding-right: 2rem; }
         }
 
         .back-link {
@@ -2018,6 +2017,233 @@
         @media (prefers-reduced-motion: reduce) {
             .tool-panel.open.embedded.fit iframe { transition: none; }
         }
+        /* ── First-visit setup (onboarding questionnaire) ─────────────────── */
+        body.ob-open { overflow: hidden; }
+        .ob {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
+            background: var(--paper);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .ob.open { display: block; }
+        .ob-wrap {
+            max-width: 620px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem 4rem;
+        }
+        .ob-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .ob-kicker {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--amber);
+        }
+        .ob-skip {
+            background: none;
+            border: none;
+            font-family: var(--font-body);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            cursor: pointer;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .ob-skip:hover { color: var(--amber); border-bottom-color: var(--amber); }
+        .ob-progress {
+            height: 3px;
+            background: var(--paper-dark);
+            margin-bottom: 2rem;
+        }
+        .ob-progress-fill {
+            height: 100%;
+            background: var(--amber);
+            transition: width 0.3s ease;
+        }
+        .ob-title {
+            font-family: var(--font-display);
+            font-weight: 900;
+            text-transform: uppercase;
+            font-size: clamp(2rem, 8vw, 3rem);
+            line-height: 0.95;
+            letter-spacing: 0.005em;
+            color: var(--ink);
+            margin-bottom: 0.6rem;
+        }
+        .ob-title:focus { outline: none; }
+        .ob-sub {
+            font-size: 0.95rem;
+            color: var(--ink-light);
+            margin-bottom: 2rem;
+        }
+        .ob-card {
+            border: 2px solid var(--ink);
+            padding: 1.75rem;
+            margin-bottom: 1.75rem;
+        }
+        .ob-card .form-row label { margin-bottom: 0.6rem; }
+        .ob-optional { font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; }
+        .ob-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .ob-chip {
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            color: var(--ink-light);
+            background: var(--paper);
+            border: 1px solid var(--border);
+            padding: 0.55rem 0.9rem;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+        }
+        .ob-chip:hover { border-color: var(--ink); }
+        .ob-chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+        .ob-chip.goal.active { background: rgba(196,83,28,0.12); border-color: var(--amber); color: var(--ink); }
+        .ob-levels { display: grid; gap: 0.5rem; }
+        .ob-level {
+            display: block;
+            width: 100%;
+            text-align: left;
+            font-family: var(--font-body);
+            background: var(--paper);
+            border: 1px solid var(--border);
+            padding: 0.8rem 1rem;
+            cursor: pointer;
+            color: var(--ink);
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+        }
+        .ob-level:hover { border-color: var(--ink); }
+        .ob-level b {
+            display: block;
+            font-family: var(--font-display);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 1.15rem;
+            letter-spacing: 0.01em;
+        }
+        .ob-level span { font-size: 0.82rem; color: var(--ink-muted); }
+        .ob-level.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+        .ob-level.active span { color: rgba(241,234,217,0.7); }
+        .ob-intro { list-style: none; counter-reset: ob-intro; }
+        .ob-intro li {
+            counter-increment: ob-intro;
+            display: grid;
+            grid-template-columns: 2.25rem 1fr;
+            gap: 0.25rem 0.75rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .ob-intro li:first-child { padding-top: 0; }
+        .ob-intro li:last-child { border-bottom: none; padding-bottom: 0; }
+        .ob-intro li::before {
+            content: counter(ob-intro);
+            grid-row: span 2;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 2rem;
+            line-height: 1;
+            color: var(--amber);
+        }
+        .ob-intro b { font-weight: 600; color: var(--ink); }
+        .ob-intro span { font-size: 0.88rem; color: var(--ink-muted); }
+        .ob-legend { display: flex; flex-wrap: wrap; gap: 1.1rem; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 1.25rem; }
+        .ob-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .ob-skill-cat { margin-bottom: 1.25rem; }
+        .ob-skill-cat:last-child { margin-bottom: 0; }
+        .ob-skill-head {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--amber);
+            padding-bottom: 0.4rem;
+            border-bottom: 2px solid var(--ink);
+        }
+        .ob-skill {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            background: none;
+            border: none;
+            border-bottom: 1px solid rgba(179,166,142,0.45);
+            padding: 0.6rem 0;
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            color: var(--ink-light);
+            text-align: left;
+            cursor: pointer;
+        }
+        .ob-skill:hover .ob-dot { border-color: var(--ink); }
+        .ob-skill-name { flex: 1; }
+        .ob-skill-state { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+        .ob-dot {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--paper);
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+        .ob-dot.working { border-color: var(--amber); background: linear-gradient(90deg, var(--amber) 50%, var(--paper) 50%); }
+        .ob-dot.mastered { border-color: var(--green); background: var(--green); }
+        .ob-skill.working .ob-skill-state { color: var(--amber); }
+        .ob-skill.mastered .ob-skill-state { color: var(--green); }
+        .ob-goal-add { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+        .ob-goal-add input { flex: 1; min-width: 0; font-size: 0.9rem; border-color: var(--border); }
+        .ob-goal-add button {
+            flex-shrink: 0;
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0 1rem;
+            background: var(--ink);
+            color: var(--paper);
+            border: 1px solid var(--ink);
+            cursor: pointer;
+        }
+        .ob-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+        .ob-back {
+            background: none;
+            border: none;
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            cursor: pointer;
+            padding: 0.5rem 0;
+        }
+        .ob-back:hover { color: var(--amber); }
+        .ob-back[hidden] { display: inline-block; visibility: hidden; }
+        .ob-next { width: auto; margin-bottom: 0; padding: 0.9rem 2rem; font-size: 1.2rem; }
+        .ob-finish { margin-bottom: 0.75rem; }
+        .ob-summary-row { padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+        .ob-summary-row:first-child { padding-top: 0; }
+        .ob-summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .ob-summary-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 0.25rem; }
+        .ob-summary-value { font-size: 0.92rem; color: var(--ink-light); line-height: 1.5; }
+        .ob-note { text-align: center; font-size: 0.82rem; font-style: italic; color: var(--ink-muted); }
+        @media (max-width: 640px) {
+            .ob-wrap { padding: 1.5rem 16px 3rem; }
+            .ob-card { padding: 1.25rem 1rem; }
+            .ob-next { padding: 0.85rem 1.4rem; font-size: 1.1rem; }
+        }
     </style>
 </head>
 <body>
@@ -2123,6 +2349,8 @@
                     <option value="Rock">Rock</option>
                     <option value="Latin">Latin</option>
                     <option value="Gospel">Gospel</option>
+                    <option value="Folk">Folk</option>
+                    <option value="R&B">R&amp;B</option>
                     <option value="Other">Other</option>
                 </select>
                 <input type="text" id="genreOther" placeholder="Enter your genre..." style="display:none; margin-top:0.5rem;">
@@ -2271,6 +2499,26 @@
     <div class="ask-panel-input-row">
         <textarea class="ask-panel-input" id="askInput" placeholder="Ask a question..." rows="1"></textarea>
         <button class="ask-panel-send" id="askSubmitBtn" onclick="submitAskQuestion()">Ask</button>
+    </div>
+</div>
+
+<!-- First-visit setup: opens once for new visitors (see maybeOpenOnboarding), or from
+     Profile > Retake setup, or with ?setup=1. Fills the same profile / goals / skills /
+     settings keys the rest of the app already sends to the worker. -->
+<div class="ob" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <div class="ob-wrap">
+        <div class="ob-top">
+            <div class="ob-kicker" id="obKicker">Setup</div>
+            <button type="button" class="ob-skip" id="obSkip" onclick="closeOnboarding(true)">Skip for now</button>
+        </div>
+        <div class="ob-progress"><div class="ob-progress-fill" id="obProgress"></div></div>
+        <h2 class="ob-title" id="obTitle" tabindex="-1"></h2>
+        <p class="ob-sub" id="obSub"></p>
+        <div id="obBody"></div>
+        <div class="ob-nav" id="obNav">
+            <button type="button" class="ob-back" id="obBack" onclick="obGo(-1)">← Back</button>
+            <button type="button" class="generate-btn ob-next" id="obNext" onclick="obGo(1)">Next →</button>
+        </div>
     </div>
 </div>
 
@@ -2555,6 +2803,7 @@
             </div>
                 <button class="generate-btn" onclick="saveProfile()" style="margin-top:0.75rem; font-size:0.9rem; padding:0.75rem;">Save Profile</button>
             </div><!-- end profile-edit -->
+            <button class="profile-edit-btn" onclick="openOnboarding()">↺ Retake setup questions</button>
         </div>
 
     </div>
@@ -4020,7 +4269,7 @@
     // practice log — all live in this browser's localStorage only. Export
     // bundles it all into one file so it isn't trapped in whichever browser
     // happens to have it; Import restores it anywhere.
-    const BACKUP_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLogDraft', 'practiceLabDeepMode'];
+    const BACKUP_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLogDraft', 'practiceLabDeepMode', 'practiceLabOnboarded'];
 
     function exportBackup() {
         const data = {};
@@ -5541,6 +5790,368 @@
         try { await ideaDbDelete(id); } catch (e) {}
         ideaRenderList();
     }
+    // ══════════════════════════════════════════════════════════════════════
+    // FIRST-VISIT SETUP — a short questionnaire so the very first session is
+    // already built for the player. It writes the same keys the Profile and
+    // Skills & Goals pages use (which runGeneration already sends to the
+    // worker) plus the generator form's defaults, then builds a session.
+    // ══════════════════════════════════════════════════════════════════════
+    const OB_QUESTION_STEPS = 5; // step 0 is the welcome, step 6 the summary
+    const OB_GENRES = ['Jazz', 'Blues', 'Rock', 'Classical', 'Latin', 'Gospel', 'Folk', 'R&B', 'Other'];
+    // Values match the Profile page's selects so either can edit the other's answers.
+    const OB_YEARS = [['less than 2 years', 'Under 2 years'], ['2–5 years', '2–5 years'], ['5–10 years', '5–10 years'], ['10–20 years', '10–20 years'], ['20+ years', '20+ years']];
+    const OB_CONTEXTS = [['hobbyist', 'Hobbyist'], ['serious student', 'Serious student'], ['gigging musician', 'Gigging musician'], ['music educator', 'Music educator'], ['professional performer', 'Professional performer']];
+    const OB_LEVELS = [
+        { value: 1, name: 'Just Starting', desc: 'Learning first chords and scales' },
+        { value: 3, name: 'Building', desc: 'The basics are there; filling in the gaps' },
+        { value: 5, name: 'Expert', desc: 'Gig-ready, looking for the next challenge' }
+    ];
+    const OB_TIMES = [15, 30, 45, 60, 90];
+    const OB_FOCUSES = [['General', 'A bit of everything'], ['Fundamentals', 'Fundamentals'], ['Improvisation', 'Improvisation'], ['Chords & Harmony', 'Chords & Harmony'], ['Rhythm & Time Feel', 'Rhythm & Time Feel'], ['Ear Training', 'Ear Training'], ['Repertoire', 'Repertoire']];
+    const OB_SKILLS = {
+        guitar: [
+            { name: 'Technique', items: ['Alternate picking', 'Clean chord changes', 'Hammer-ons and pull-offs', 'Fingerstyle'] },
+            { name: 'Fretboard & Harmony', items: ['Notes on every string', 'Major scale in all positions', 'Triads across the neck', 'Drop 2 seventh chords'] },
+            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Comping grooves', 'Reading chord charts', 'Reading standard notation'] },
+            { name: 'Improvising & Ear', items: ['Pentatonic soloing', 'Arpeggios over changes', 'Learning lines by ear'] }
+        ],
+        drums: [
+            { name: 'Technique', items: ['Rudiments', 'Limb independence', 'Dynamics'] },
+            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Grooves in several styles', 'Reading rhythms'] },
+            { name: 'Improvising & Ear', items: ['Fills that lead somewhere', 'Trading fours', 'Learning grooves by ear'] }
+        ],
+        general: [
+            { name: 'Technique', items: ['Tone', 'Speed and dexterity', 'Full range of the instrument'] },
+            { name: 'Theory & Harmony', items: ['Major scales in all keys', 'Arpeggios', 'Common chord progressions'] },
+            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Reading rhythms', 'Sight-reading'] },
+            { name: 'Improvising & Ear', items: ['Improvising over changes', 'Learning melodies by ear'] }
+        ]
+    };
+    const OB_GOALS = ['Solo over changes with confidence', 'Lock in my time feel', 'Learn more tunes', 'Read charts on sight', 'Clean up my technique', 'Get ready for a gig or audition'];
+    const OB_STATUS_LABEL = { '': 'Not yet', working: 'Working on it', mastered: 'Solid' };
+
+    let obStep = 0;
+    let ob = null;
+
+    function obSkillSet(instrument) {
+        if (instrument === 'guitar') return OB_SKILLS.guitar;
+        if (instrument === 'drums' || instrument === 'percussion') return OB_SKILLS.drums;
+        return OB_SKILLS.general;
+    }
+    function obGoalSuggestions(instrument) {
+        const first = instrument === 'guitar' ? 'Know the whole fretboard' : 'Play in all 12 keys';
+        return [OB_GOALS[0], first, ...OB_GOALS.slice(1)];
+    }
+    function obRead(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; }
+    }
+
+    function obLoadState() {
+        const profile = obRead('practiceLabProfile', {});
+        const settings = obRead('practiceLabSettings', {});
+        const skillStatus = {};
+        obRead('practiceLabSkills', []).forEach(cat => (cat.items || []).forEach(it => {
+            if (it && it.name) skillStatus[it.name.toLowerCase()] = it.status || '';
+        }));
+        const time = parseInt(settings.time) || 30;
+        return {
+            instrument: profile.instrument || settings.instrument || 'guitar',
+            instrumentOther: document.getElementById('instrumentOther').value.trim(),
+            genre: profile.genre || settings.genre || 'Jazz',
+            years: profile.years || '',
+            context: profile.context || '',
+            level: nearestDifficultyBucket(settings.difficulty || 3),
+            skillStatus,
+            goals: obRead('practiceLabGoals', []).slice(),
+            weaknesses: profile.weaknesses || '',
+            influences: profile.influences || '',
+            time: OB_TIMES.includes(time) ? time : 30,
+            focus: 'General'
+        };
+    }
+
+    function obChips(key, options, current) {
+        return `<div class="ob-chips">${options.map(([value, label]) =>
+            `<button type="button" class="ob-chip${String(current) === String(value) ? ' active' : ''}" data-k="${key}" data-v="${escapeHtml(value)}">${escapeHtml(label)}</button>`
+        ).join('')}</div>`;
+    }
+
+    function obStepContent() {
+        const s = ob;
+        if (obStep === 0) return {
+            kicker: 'Welcome to The Practice Lab',
+            title: 'Practice with a plan',
+            sub: 'Five quick questions, then your first session.',
+            body: `<div class="ob-card"><ol class="ob-intro">
+                <li><b>Tell us where you're at.</b><span>What you play, what's solid, what isn't.</span></li>
+                <li><b>Get a session built for you.</b><span>Timed steps, each with one clear challenge.</span></li>
+                <li><b>Practice with the tools built in.</b><span>Drone, metronome and changes open right inside the step.</span></li>
+            </ol></div>`
+        };
+        if (obStep === 1) {
+            const instOptions = document.getElementById('instrumentSelect').innerHTML;
+            return {
+                title: 'What do you play?',
+                sub: 'Sessions are written for your instrument and style.',
+                body: `<div class="ob-card">
+                    <div class="form-row">
+                        <label for="obInstrument">Instrument</label>
+                        <select id="obInstrument">${instOptions}</select>
+                        <input type="text" id="obInstrumentOther" placeholder="Enter your instrument..." maxlength="100" value="${escapeHtml(s.instrumentOther)}" style="margin-top:0.5rem;${s.instrument === 'other' ? '' : 'display:none;'}">
+                    </div>
+                    <div class="form-row"><label>Style</label>${obChips('genre', OB_GENRES.map(g => [g, g]), s.genre)}</div>
+                    <div class="form-row"><label>Years playing</label>${obChips('years', OB_YEARS, s.years)}</div>
+                </div>`
+            };
+        }
+        if (obStep === 2) return {
+            title: 'Where are you at?',
+            sub: 'This sets how hard each session pushes.',
+            body: `<div class="ob-card">
+                <div class="form-row"><label>Level</label><div class="ob-levels">${OB_LEVELS.map(l =>
+                    `<button type="button" class="ob-level${s.level === l.value ? ' active' : ''}" data-k="level" data-v="${l.value}"><b>${l.name}</b><span>${l.desc}</span></button>`).join('')}</div></div>
+                <div class="form-row"><label>You play as a</label>${obChips('context', OB_CONTEXTS, s.context)}</div>
+            </div>`
+        };
+        if (obStep === 3) {
+            const cats = obSkillSet(s.instrument);
+            return {
+                title: 'Quick skill check',
+                sub: 'Tap each one to mark it. Sessions build on what’s solid and skip what’s not ready.',
+                body: `<div class="ob-card">
+                    <div class="ob-legend"><span><i class="ob-dot"></i>Not yet</span><span><i class="ob-dot working"></i>Working on it</span><span><i class="ob-dot mastered"></i>Solid</span></div>
+                    ${cats.map(cat => `<div class="ob-skill-cat"><div class="ob-skill-head">${escapeHtml(cat.name)}</div>${cat.items.map(name => {
+                        const st = s.skillStatus[name.toLowerCase()] || '';
+                        return `<button type="button" class="ob-skill ${st}" data-k="skill" data-v="${escapeHtml(name)}"><i class="ob-dot ${st}"></i><span class="ob-skill-name">${escapeHtml(name)}</span><span class="ob-skill-state">${OB_STATUS_LABEL[st]}</span></button>`;
+                    }).join('')}</div>`).join('')}
+                </div>`
+            };
+        }
+        if (obStep === 4) {
+            const suggestions = obGoalSuggestions(s.instrument);
+            const all = [...suggestions, ...s.goals.filter(g => !suggestions.includes(g))];
+            return {
+                title: 'What are you after?',
+                sub: 'Pick a few. Sessions keep coming back to these.',
+                body: `<div class="ob-card">
+                    <div class="form-row"><label>Goals</label>
+                        <div class="ob-chips" id="obGoalChips">${all.map(g =>
+                            `<button type="button" class="ob-chip goal${s.goals.includes(g) ? ' active' : ''}" data-k="goal" data-v="${escapeHtml(g)}">${escapeHtml(g)}</button>`).join('')}</div>
+                        <div class="ob-goal-add"><input type="text" id="obGoalInput" placeholder="Or write your own..." maxlength="200"><button type="button" onclick="obAddGoal()">Add</button></div>
+                    </div>
+                    <div class="form-row"><label for="obWeak">What feels shaky? <span class="ob-optional">(optional)</span></label>
+                        <textarea id="obWeak" maxlength="500" placeholder="e.g. My time falls apart at faster tempos. I freeze over changes I don't know well.">${escapeHtml(s.weaknesses)}</textarea></div>
+                    <div class="form-row"><label for="obInf">Who do you want to sound like? <span class="ob-optional">(optional)</span></label>
+                        <input type="text" id="obInf" maxlength="300" placeholder="e.g. Wes Montgomery, Jim Hall, Julian Lage" value="${escapeHtml(s.influences)}"></div>
+                </div>`
+            };
+        }
+        if (obStep === 5) return {
+            title: 'Your first session',
+            sub: 'You can change these every time you generate.',
+            body: `<div class="ob-card">
+                <div class="form-row"><label>How long?</label>${obChips('time', OB_TIMES.map(t => [t, t + ' min']), s.time)}</div>
+                <div class="form-row"><label>Focus on</label>${obChips('focus', OB_FOCUSES, s.focus)}</div>
+            </div>`
+        };
+        return { kicker: 'All set', title: 'Here’s what we’ll use', sub: '', body: obSummaryHtml() };
+    }
+
+    function obInstrumentLabel() {
+        if (ob.instrument === 'other') return ob.instrumentOther || 'Other';
+        const opt = [...document.getElementById('instrumentSelect').options].find(o => o.value === ob.instrument);
+        return opt ? opt.textContent : ob.instrument;
+    }
+
+    function obSummaryHtml() {
+        const s = ob;
+        const solid = [], working = [];
+        obSkillSet(s.instrument).forEach(cat => cat.items.forEach(name => {
+            const st = s.skillStatus[name.toLowerCase()];
+            if (st === 'mastered') solid.push(name); else if (st === 'working') working.push(name);
+        }));
+        const yearsLabel = (OB_YEARS.find(y => y[0] === s.years) || [])[1];
+        const contextLabel = (OB_CONTEXTS.find(c => c[0] === s.context) || [])[1];
+        const playing = [obInstrumentLabel(), s.genre, yearsLabel && yearsLabel + ' playing', contextLabel].filter(Boolean).join(' · ');
+        const level = OB_LEVELS.find(l => l.value === s.level);
+        const skillsText = [solid.length ? 'Solid: ' + solid.join(', ') + '.' : '', working.length ? 'Working on: ' + working.join(', ') + '.' : ''].filter(Boolean).join(' ') || 'Nothing marked yet.';
+        const focusLabel = (OB_FOCUSES.find(f => f[0] === s.focus) || [, s.focus])[1];
+        const row = (label, value) => `<div class="ob-summary-row"><div class="ob-summary-label">${label}</div><div class="ob-summary-value">${value}</div></div>`;
+        return `<div class="ob-card">
+            ${row('You', escapeHtml(playing))}
+            ${row('Level', escapeHtml(level ? level.name : ''))}
+            ${row('Skills', escapeHtml(skillsText))}
+            ${row('Goals', s.goals.length ? escapeHtml(s.goals.join('; ')) : 'None yet.')}
+            ${s.weaknesses ? row('Shaky', escapeHtml(s.weaknesses)) : ''}
+            ${row('First session', escapeHtml(s.time + ' min · ' + focusLabel))}
+        </div>
+        <button type="button" class="generate-btn ob-finish" onclick="finishOnboarding()">Build My First Session</button>
+        <p class="ob-note">Change any of this later in Profile and Skills &amp; Goals.</p>`;
+    }
+
+    function obRender() {
+        const c = obStepContent();
+        const isQuestion = obStep >= 1 && obStep <= OB_QUESTION_STEPS;
+        document.getElementById('obKicker').textContent = c.kicker || `Step ${obStep} of ${OB_QUESTION_STEPS}`;
+        document.getElementById('obProgress').style.width = (Math.min(obStep, OB_QUESTION_STEPS + 1) / (OB_QUESTION_STEPS + 1) * 100) + '%';
+        document.getElementById('obTitle').textContent = c.title;
+        const sub = document.getElementById('obSub');
+        sub.textContent = c.sub;
+        sub.style.display = c.sub ? '' : 'none';
+        document.getElementById('obBody').innerHTML = c.body;
+        document.getElementById('obBack').hidden = obStep === 0;
+        const next = document.getElementById('obNext');
+        next.style.display = obStep > OB_QUESTION_STEPS ? 'none' : '';
+        next.textContent = obStep === 0 ? 'Let’s go →' : obStep === OB_QUESTION_STEPS ? 'Review →' : 'Next →';
+        document.getElementById('obSkip').style.visibility = isQuestion || obStep === 0 ? 'visible' : 'hidden';
+
+        const inst = document.getElementById('obInstrument');
+        if (inst) {
+            inst.value = ob.instrument;
+            inst.addEventListener('change', () => {
+                ob.instrument = inst.value;
+                const other = document.getElementById('obInstrumentOther');
+                other.style.display = inst.value === 'other' ? '' : 'none';
+                if (inst.value === 'other') other.focus();
+            });
+        }
+        const goalInput = document.getElementById('obGoalInput');
+        if (goalInput) goalInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); obAddGoal(); } });
+    }
+
+    // One delegated handler for every chip, level card and skill row.
+    document.getElementById('obBody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-k]');
+        if (!btn) return;
+        const k = btn.dataset.k, v = btn.dataset.v;
+        if (k === 'skill') {
+            const order = ['', 'working', 'mastered'];
+            const key = v.toLowerCase();
+            const st = order[(order.indexOf(ob.skillStatus[key] || '') + 1) % order.length];
+            ob.skillStatus[key] = st;
+            btn.className = 'ob-skill ' + st;
+            btn.querySelector('.ob-dot').className = 'ob-dot ' + st;
+            btn.querySelector('.ob-skill-state').textContent = OB_STATUS_LABEL[st];
+            return;
+        }
+        if (k === 'goal') {
+            const i = ob.goals.indexOf(v);
+            if (i === -1) ob.goals.push(v); else ob.goals.splice(i, 1);
+            btn.classList.toggle('active', i === -1);
+            return;
+        }
+        ob[k] = (k === 'level' || k === 'time') ? parseInt(v) : v;
+        btn.parentElement.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    function obAddGoal() {
+        const input = document.getElementById('obGoalInput');
+        const val = input.value.trim();
+        if (!val) return;
+        if (!ob.goals.includes(val)) {
+            ob.goals.push(val);
+            const chips = document.getElementById('obGoalChips');
+            const existing = [...chips.children].find(c => c.dataset.v === val);
+            if (existing) existing.classList.add('active');
+            else chips.insertAdjacentHTML('beforeend', `<button type="button" class="ob-chip goal active" data-k="goal" data-v="${escapeHtml(val)}">${escapeHtml(val)}</button>`);
+        }
+        input.value = '';
+    }
+
+    function obSaveFields() {
+        const get = id => document.getElementById(id);
+        if (get('obInstrument')) ob.instrument = get('obInstrument').value;
+        if (get('obInstrumentOther')) ob.instrumentOther = get('obInstrumentOther').value.trim();
+        if (get('obWeak')) ob.weaknesses = get('obWeak').value.trim();
+        if (get('obInf')) ob.influences = get('obInf').value.trim();
+    }
+
+    function obGo(dir) {
+        obSaveFields();
+        obStep = Math.max(0, Math.min(OB_QUESTION_STEPS + 1, obStep + dir));
+        obRender();
+        document.getElementById('onboarding').scrollTop = 0;
+        document.getElementById('obTitle').focus();
+    }
+
+    function openOnboarding() {
+        ob = obLoadState();
+        // Returning players (Retake setup) skip the welcome.
+        obStep = localStorage.getItem('practiceLabOnboarded') ? 1 : 0;
+        obRender();
+        document.getElementById('onboarding').classList.add('open');
+        document.body.classList.add('ob-open');
+        document.getElementById('onboarding').scrollTop = 0;
+        document.getElementById('obTitle').focus();
+    }
+
+    function closeOnboarding(skipped) {
+        if (skipped && !localStorage.getItem('practiceLabOnboarded')) {
+            localStorage.setItem('practiceLabOnboarded', JSON.stringify({ at: new Date().toISOString(), skipped: true }));
+        }
+        document.getElementById('onboarding').classList.remove('open');
+        document.body.classList.remove('ob-open');
+    }
+
+    function finishOnboarding() {
+        obSaveFields();
+        const s = ob;
+        const profile = obRead('practiceLabProfile', {});
+        Object.assign(profile, {
+            instrument: s.instrument, genre: s.genre, years: s.years, context: s.context,
+            weaknesses: s.weaknesses, influences: s.influences, updatedAt: new Date().toISOString()
+        });
+        localStorage.setItem('practiceLabProfile', JSON.stringify(profile));
+
+        const settings = obRead('practiceLabSettings', {});
+        Object.assign(settings, { instrument: s.instrument, genre: s.genre, difficulty: String(s.level), time: String(s.time) });
+        localStorage.setItem('practiceLabSettings', JSON.stringify(settings));
+
+        localStorage.setItem('practiceLabGoals', JSON.stringify([...new Set(s.goals)]));
+
+        // Merge into any existing inventory: update matching items, add the rest.
+        const skills = obRead('practiceLabSkills', []);
+        obSkillSet(s.instrument).forEach(tmpl => {
+            let cat = skills.find(c => (c.name || '').toLowerCase() === tmpl.name.toLowerCase());
+            if (!cat) { cat = { name: tmpl.name, items: [] }; skills.push(cat); }
+            tmpl.items.forEach(name => {
+                const status = s.skillStatus[name.toLowerCase()] || '';
+                const item = cat.items.find(it => (it.name || '').toLowerCase() === name.toLowerCase());
+                if (item) item.status = status; else cat.items.push({ name, status });
+            });
+        });
+        localStorage.setItem('practiceLabSkills', JSON.stringify(skills));
+        localStorage.setItem('practiceLabOnboarded', JSON.stringify({ at: new Date().toISOString(), completed: true }));
+
+        // Apply to the generator form, then build the session from it.
+        document.getElementById('instrumentSelect').value = s.instrument;
+        const instOther = document.getElementById('instrumentOther');
+        instOther.style.display = s.instrument === 'other' ? 'block' : 'none';
+        if (s.instrument === 'other') instOther.value = s.instrumentOther;
+        document.getElementById('genreSelect').value = s.genre;
+        document.getElementById('genreOther').style.display = s.genre === 'Other' ? 'block' : 'none';
+        setDifficultyButton(s.level);
+        document.getElementById('timeSelect').value = String(s.time);
+        document.getElementById('primarySelect').value = s.focus;
+
+        closeOnboarding(false);
+        showView('main');
+        generateSession();
+        document.getElementById('loading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('onboarding').classList.contains('open')) closeOnboarding(true);
+    });
+
+    // New visitors (no setup on record and no saved profile) get it once; ?setup=1 forces it.
+    (function maybeOpenOnboarding() {
+        let force = false;
+        try { force = new URLSearchParams(location.search).get('setup') === '1'; } catch (e) {}
+        const seen = localStorage.getItem('practiceLabOnboarded');
+        const hasProfile = !!obRead('practiceLabProfile', {}).updatedAt;
+        if (force || (!seen && !hasProfile)) openOnboarding();
+    })();
 </script>
 </body>
 </html>
