@@ -5693,7 +5693,7 @@
     // ══════════════════════════════════════════════════════════════════════
     const OB_QUESTIONS = [
         { key: 'background', title: 'What do you play?', sub: 'And for how long, and in what styles.', placeholder: 'e.g. Guitar, about 8 years. Mostly jazz, and I play blues gigs on weekends.' },
-        { key: 'strengths', title: 'What can you already do well?', sub: 'Sessions won’t spend your time on it.', placeholder: 'e.g. I can comp through most standards, I know the major scale all over the neck, and my picking is clean.' },
+        { key: 'strengths', title: 'What are your strengths?', sub: 'Sessions build on them.', placeholder: 'e.g. I can comp through most standards, I know the major scale all over the neck, and my picking is clean.' },
         { key: 'trouble', title: 'What’s giving you trouble?', sub: 'The stuff that falls apart when you play.', placeholder: 'e.g. My time drifts at fast tempos, and I run out of ideas soloing over ii-V-Is.' },
         { key: 'goals', title: 'What do you want to be able to do?', sub: 'Big or small. Sessions keep coming back to these.', placeholder: 'e.g. Play a convincing solo on Cherokee, and read charts on a gig without panicking.' },
         { key: 'influences', title: 'Who do you want to sound like?', sub: 'Players, records, bands. Skip it if nobody comes to mind.', placeholder: 'e.g. Wes Montgomery, Jim Hall, Julian Lage', short: true },
@@ -5798,7 +5798,7 @@
         return `<div class="ob-card">
             ${row('You', escapeHtml(you))}
             ${p.fallback ? '' : row('Level', escapeHtml(level))}
-            ${solid.length ? row('Already solid', list(solid)) : ''}
+            ${solid.length ? row('Strengths', list(solid)) : ''}
             ${working.length ? row('Working on', list(working)) : ''}
             ${p.goals.length ? row('Goals', list(p.goals)) : ''}
             ${row('First session', escapeHtml(p.time + ' min, focused on ' + focusLabel))}
