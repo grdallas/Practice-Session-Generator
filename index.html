@@ -2095,127 +2095,22 @@
             margin-bottom: 1.75rem;
         }
         .ob-card .form-row label { margin-bottom: 0.6rem; }
-        .ob-optional { font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; }
-        .ob-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-        .ob-chip {
-            font-family: var(--font-body);
-            font-size: 0.85rem;
-            color: var(--ink-light);
-            background: var(--paper);
-            border: 1px solid var(--border);
-            padding: 0.55rem 0.9rem;
-            cursor: pointer;
-            text-align: left;
-            transition: border-color 0.15s, background 0.15s, color 0.15s;
-        }
-        .ob-chip:hover { border-color: var(--ink); }
-        .ob-chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-        .ob-chip.goal.active { background: rgba(196,83,28,0.12); border-color: var(--amber); color: var(--ink); }
-        .ob-levels { display: grid; gap: 0.5rem; }
-        .ob-level {
+        .ob-answer {
             display: block;
-            width: 100%;
-            text-align: left;
-            font-family: var(--font-body);
-            background: var(--paper);
-            border: 1px solid var(--border);
-            padding: 0.8rem 1rem;
-            cursor: pointer;
-            color: var(--ink);
-            transition: border-color 0.15s, background 0.15s, color 0.15s;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            min-height: 160px;
+            padding: 1rem 1.1rem;
+            border: 2px solid var(--ink);
+            margin-bottom: 0.5rem;
         }
-        .ob-level:hover { border-color: var(--ink); }
-        .ob-level b {
-            display: block;
-            font-family: var(--font-display);
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 1.15rem;
-            letter-spacing: 0.01em;
-        }
-        .ob-level span { font-size: 0.82rem; color: var(--ink-muted); }
-        .ob-level.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-        .ob-level.active span { color: rgba(241,234,217,0.7); }
-        .ob-intro { list-style: none; counter-reset: ob-intro; }
-        .ob-intro li {
-            counter-increment: ob-intro;
-            display: grid;
-            grid-template-columns: 2.25rem 1fr;
-            gap: 0.25rem 0.75rem;
-            padding: 1rem 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .ob-intro li:first-child { padding-top: 0; }
-        .ob-intro li:last-child { border-bottom: none; padding-bottom: 0; }
-        .ob-intro li::before {
-            content: counter(ob-intro);
-            grid-row: span 2;
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 2rem;
-            line-height: 1;
-            color: var(--amber);
-        }
-        .ob-intro b { font-weight: 600; color: var(--ink); }
-        .ob-intro span { font-size: 0.88rem; color: var(--ink-muted); }
-        .ob-legend { display: flex; flex-wrap: wrap; gap: 1.1rem; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 1.25rem; }
-        .ob-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
-        .ob-skill-cat { margin-bottom: 1.25rem; }
-        .ob-skill-cat:last-child { margin-bottom: 0; }
-        .ob-skill-head {
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--amber);
-            padding-bottom: 0.4rem;
-            border-bottom: 2px solid var(--ink);
-        }
-        .ob-skill {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            width: 100%;
-            background: none;
-            border: none;
-            border-bottom: 1px solid rgba(179,166,142,0.45);
-            padding: 0.6rem 0;
-            font-family: var(--font-body);
-            font-size: 0.9rem;
-            color: var(--ink-light);
-            text-align: left;
-            cursor: pointer;
-        }
-        .ob-skill:hover .ob-dot { border-color: var(--ink); }
-        .ob-skill-name { flex: 1; }
-        .ob-skill-state { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
-        .ob-dot {
-            width: 20px; height: 20px;
-            border-radius: 50%;
-            border: 1.5px solid var(--border);
-            background: var(--paper);
-            flex-shrink: 0;
-            transition: all 0.15s;
-        }
-        .ob-dot.working { border-color: var(--amber); background: linear-gradient(90deg, var(--amber) 50%, var(--paper) 50%); }
-        .ob-dot.mastered { border-color: var(--green); background: var(--green); }
-        .ob-skill.working .ob-skill-state { color: var(--amber); }
-        .ob-skill.mastered .ob-skill-state { color: var(--green); }
-        .ob-goal-add { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-        .ob-goal-add input { flex: 1; min-width: 0; font-size: 0.9rem; border-color: var(--border); }
-        .ob-goal-add button {
-            flex-shrink: 0;
-            font-family: var(--font-body);
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            padding: 0 1rem;
-            background: var(--ink);
-            color: var(--paper);
-            border: 1px solid var(--ink);
-            cursor: pointer;
-        }
+        .ob-answer.short { min-height: 0; height: 4.5rem; }
+        .ob-answer:focus { border-color: var(--amber); }
+        .ob-hint { min-height: 1.4rem; font-size: 0.85rem; color: var(--red); margin-bottom: 1.25rem; }
+        .ob-reading { font-style: italic; color: var(--ink-muted); }
+        .ob-summary-list { list-style: none; }
+        .ob-summary-list li { position: relative; padding-left: 1rem; margin-bottom: 0.2rem; }
+        .ob-summary-list li::before { content: '\2013'; position: absolute; left: 0; color: var(--amber); }
         .ob-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
         .ob-back {
             background: none;
@@ -4269,7 +4164,7 @@
     // practice log — all live in this browser's localStorage only. Export
     // bundles it all into one file so it isn't trapped in whichever browser
     // happens to have it; Import restores it anywhere.
-    const BACKUP_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLogDraft', 'practiceLabDeepMode', 'practiceLabOnboarded'];
+    const BACKUP_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLogDraft', 'practiceLabDeepMode', 'practiceLabOnboarded', 'practiceLabSetupAnswers'];
 
     function exportBackup() {
         const data = {};
@@ -5791,396 +5686,192 @@
         ideaRenderList();
     }
     // ══════════════════════════════════════════════════════════════════════
-    // FIRST-VISIT SETUP — a short questionnaire so the very first session is
-    // already built for the player. It writes the same keys the Profile and
-    // Skills & Goals pages use (which runGeneration already sends to the
-    // worker) plus the generator form's defaults, then builds a session.
+    // FIRST-VISIT SETUP — six questions the player answers in their own words.
+    // The worker's readIntake action turns the answers into the same profile,
+    // goals, skills and settings the rest of the app already uses (and sends
+    // with every generate call); then the first session is built from them.
     // ══════════════════════════════════════════════════════════════════════
-    const OB_QUESTION_STEPS = 5; // step 0 is the welcome, step 6 the summary
-    const OB_GENRES = ['Jazz', 'Blues', 'Rock', 'Classical', 'Latin', 'Gospel', 'Folk', 'R&B', 'Other'];
-    // Values match the Profile page's selects so either can edit the other's answers.
-    const OB_YEARS = [['less than 2 years', 'Under 2 years'], ['2–5 years', '2–5 years'], ['5–10 years', '5–10 years'], ['10–20 years', '10–20 years'], ['20+ years', '20+ years']];
-    const OB_CONTEXTS = [['hobbyist', 'Hobbyist'], ['serious student', 'Serious student'], ['gigging musician', 'Gigging musician'], ['music educator', 'Music educator'], ['professional performer', 'Professional performer']];
-    const OB_LEVELS = [
-        { value: 1, name: 'Just Starting', desc: 'Learning first chords and scales' },
-        { value: 3, name: 'Building', desc: 'The basics are there; filling in the gaps' },
-        { value: 5, name: 'Expert', desc: 'Gig-ready, looking for the next challenge' }
+    const OB_QUESTIONS = [
+        { key: 'background', title: 'What do you play?', sub: 'And for how long, and in what styles.', placeholder: 'e.g. Guitar, about 8 years. Mostly jazz, and I play blues gigs on weekends.' },
+        { key: 'strengths', title: 'What can you already do well?', sub: 'Sessions won’t spend your time on it.', placeholder: 'e.g. I can comp through most standards, I know the major scale all over the neck, and my picking is clean.' },
+        { key: 'trouble', title: 'What’s giving you trouble?', sub: 'The stuff that falls apart when you play.', placeholder: 'e.g. My time drifts at fast tempos, and I run out of ideas soloing over ii-V-Is.' },
+        { key: 'goals', title: 'What do you want to be able to do?', sub: 'Big or small. Sessions keep coming back to these.', placeholder: 'e.g. Play a convincing solo on Cherokee, and read charts on a gig without panicking.' },
+        { key: 'influences', title: 'Who do you want to sound like?', sub: 'Players, records, bands. Skip it if nobody comes to mind.', placeholder: 'e.g. Wes Montgomery, Jim Hall, Julian Lage', short: true },
+        { key: 'time', title: 'How much time do you usually have?', sub: 'On a normal practice day.', placeholder: 'e.g. About 45 minutes most days', short: true }
     ];
-    // Later steps branch on earlier answers: level picks the tier, style picks
-    // the family, context adds goals. Guitar gets the full matrix; drums and
-    // other instruments get one list each for now.
-    const OB_TIMES = { 1: [15, 30, 45, 60], 3: [15, 30, 45, 60, 90], 5: [30, 45, 60, 90, 120] };
-    const OB_FOCUSES = [['General', 'A bit of everything'], ['Fundamentals', 'Fundamentals'], ['Improvisation', 'Improvisation'], ['Chords & Harmony', 'Chords & Harmony'], ['Rhythm & Time Feel', 'Rhythm & Time Feel'], ['Ear Training', 'Ear Training'], ['Repertoire', 'Repertoire']];
-    const OB_GUITAR_CORE = {
-        1: [
-            { name: 'Technique', items: ['Open chords', 'Clean chord changes', 'Strumming in time', 'Picking single notes cleanly'] },
-            { name: 'Fretboard & Harmony', items: ['Notes on the low E and A strings', 'Barre chords', 'Minor pentatonic in one position', 'Major scale in one position'] },
-            { name: 'Time & Reading', items: ['Playing with a metronome', 'Reading tab', 'Reading chord charts'] }
-        ],
-        3: [
-            { name: 'Technique', items: ['Alternate picking', 'Hammer-ons and pull-offs', 'Fingerstyle', 'Muting unwanted strings'] },
-            { name: 'Fretboard & Harmony', items: ['Notes on every string', 'Major scale in all positions', 'Triads across the neck', 'Seventh-chord voicings'] },
-            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Sixteenth-note subdivisions', 'Reading chord charts', 'Reading standard notation'] }
-        ],
-        5: [
-            { name: 'Technique', items: ['Clean picking at fast tempos', 'Hybrid picking', 'Legato lines', 'Dynamics and touch'] },
-            { name: 'Fretboard & Harmony', items: ['Any scale in any position', 'Voicings in every inversion', 'Voice leading between chords', 'Reharmonizing a progression'] },
-            { name: 'Time & Reading', items: ['Playing behind and ahead of the beat', 'Odd meters', 'Holding time at extreme tempos', 'Sight-reading single-note lines'] }
-        ]
-    };
-    // Classical swaps the whole core: the electric/jazz lists above don't fit it.
-    const OB_CLASSICAL_CORE = {
-        1: [
-            { name: 'Technique', items: ['Sitting position and posture', 'Clean left-hand fingering', 'Even tone in both hands'] },
-            { name: 'Fretboard & Harmony', items: ['Notes in first position', 'Major scales in first position'] },
-            { name: 'Time & Reading', items: ['Counting rhythms aloud', 'Playing with a metronome'] }
-        ],
-        3: [
-            { name: 'Technique', items: ['Shifting smoothly', 'Barre chords', 'Scales with i-m alternation', 'Tone color (sul tasto, ponticello)'] },
-            { name: 'Fretboard & Harmony', items: ['Notes up to the 12th fret', 'Two-octave scales', 'Recognizing chord shapes in a piece'] },
-            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Rubato that keeps the pulse', 'Sight-reading easy pieces'] }
-        ],
-        5: [
-            { name: 'Technique', items: ['Fast scale passages', 'Rasgueado', 'Artificial harmonics', 'Wide dynamic range'] },
-            { name: 'Fretboard & Harmony', items: ['Any scale in any position', 'Analyzing the harmony of a piece', 'Choosing your own fingerings'] },
-            { name: 'Time & Reading', items: ['Phrasing and rubato', 'Independent voices in polyphony', 'Sight-reading at tempo'] }
-        ]
-    };
-    const OB_CLASSICAL_GOALS = {
-        'Play my first songs start to finish': 'Play my first pieces start to finish',
-        'Solo over changes with confidence': 'Learn new repertoire',
-        'Learn more tunes': 'Memorize more pieces',
-        'Read charts on sight': 'Sight-read new pieces',
-        'Play any tune in any key': 'Perform a full recital program',
-        'Transcribe more solos': 'Take on harder repertoire',
-        'Deepen my harmonic vocabulary': 'Understand the harmony in my pieces',
-        'Own fast tempos': 'Play fast passages evenly'
-    };
-    const OB_GUITAR_STYLE = {
-        jazz: { name: 'Jazz Language', 1: ['Swing eighth notes', 'The 12-bar blues form', 'Learning a simple head by ear'],
-            3: ['Arpeggios over ii-V-I', 'Guide-tone lines', 'Comping with shell voicings', 'Learning lines by ear'],
-            5: ['Outlining changes on fast tunes', 'Altered dominant sounds', 'Superimposition and side-slipping', 'Transcribing full solos', 'Tunes in all 12 keys'] },
-        bluesRock: { name: 'Lead Playing', 1: ['The 12-bar blues form', 'Basic string bends', 'Power chords and riffs'],
-            3: ['Bending in tune', 'Vibrato control', 'Pentatonic in all five positions', 'Mixing major and minor pentatonic'],
-            5: ['Bends to exact pitches', 'Phrasing like a singer', 'Soloing over modal vamps', 'Learning solos note-for-note by ear'] },
-        classical: { name: 'Classical Technique', 1: ['Rest stroke and free stroke', 'Reading in first position', 'Simple p-i-m arpeggios'],
-            3: ['p-i-m-a arpeggio patterns', 'Reading up to fifth position', 'Slurs', 'Memorizing a piece'],
-            5: ['Tremolo', 'Reading in high positions', 'Voicing a melody over accompaniment', 'Performing from memory'] },
-        folk: { name: 'Fingerstyle & Song', 1: ['A basic fingerpicking pattern', 'Using a capo', 'Singing while strumming'],
-            3: ['Travis picking', 'Drop D and DADGAD', 'Accompanying a singer', 'Learning songs by ear'],
-            5: ['Independent bass and melody', 'Arranging a song for solo guitar', 'Improvising in open tunings', 'Transcribing by ear'] },
-        other: { name: 'Improvising & Ear', 1: ['Learning melodies by ear', 'Improvising with one scale'],
-            3: ['Pentatonic soloing', 'Arpeggios over changes', 'Learning lines by ear'],
-            5: ['Outlining changes', 'Transcribing solos', 'Playing in all 12 keys'] }
-    };
-    const OB_SKILLS = {
-        drums: [
-            { name: 'Technique', items: ['Rudiments', 'Limb independence', 'Dynamics'] },
-            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Grooves in several styles', 'Reading rhythms'] },
-            { name: 'Improvising & Ear', items: ['Fills that lead somewhere', 'Trading fours', 'Learning grooves by ear'] }
-        ],
-        general: [
-            { name: 'Technique', items: ['Tone', 'Speed and dexterity', 'Full range of the instrument'] },
-            { name: 'Theory & Harmony', items: ['Major scales in all keys', 'Arpeggios', 'Common chord progressions'] },
-            { name: 'Time & Reading', items: ['Steady time with a metronome', 'Reading rhythms', 'Sight-reading'] },
-            { name: 'Improvising & Ear', items: ['Improvising over changes', 'Learning melodies by ear'] }
-        ]
-    };
-    const OB_GOALS_BY_LEVEL = {
-        1: ['Play my first songs start to finish', 'Change chords without stopping', 'Learn the notes on the neck', 'Practice a little every day'],
-        3: ['Solo over changes with confidence', 'Know the whole fretboard', 'Lock in my time feel', 'Learn more tunes', 'Read charts on sight'],
-        5: ['Find my own voice', 'Play any tune in any key', 'Own fast tempos', 'Deepen my harmonic vocabulary', 'Transcribe more solos']
-    };
-    const OB_GOALS_BY_CONTEXT = {
-        'hobbyist': ['Play the songs I love'],
-        'serious student': ['Prepare for an audition or jury'],
-        'gigging musician': ['Build a bigger gig repertoire', 'Read anything on the gig'],
-        'music educator': ['Have better material for my students'],
-        'professional performer': ['Stay sharp on a busy schedule']
-    };
-    const OB_INFLUENCE_EXAMPLES = {
-        Jazz: 'Wes Montgomery, Jim Hall, Julian Lage', Blues: 'B.B. King, Albert King, Stevie Ray Vaughan',
-        Rock: 'Jimi Hendrix, Jimmy Page, John Mayer', Classical: 'Andrés Segovia, John Williams, Ana Vidović',
-        Latin: 'Baden Powell, Paco de Lucía, Romero Lubambo', Gospel: 'Isaiah Sharkey, Cory Henry',
-        Folk: 'Doc Watson, Tommy Emmanuel, Joni Mitchell', 'R&B': 'Curtis Mayfield, Cory Wong, Isaiah Sharkey'
-    };
-    const OB_SHAKY_EXAMPLES = {
-        1: 'e.g. My chord changes are slow. Barre chords buzz.',
-        3: "e.g. My time falls apart at faster tempos. I freeze over changes I don't know well.",
-        5: 'e.g. My lines sound like patterns, not phrases. I lose the form on fast tunes.'
-    };
-    const OB_STATUS_LABEL = { '': 'Not yet', working: 'Working on it', mastered: 'Solid' };
+    const OB_LAST_QUESTION = OB_QUESTIONS.length; // step 0 is the welcome, the step after the last question is the summary
+    const OB_DIFFICULTY_NUM = { Foundational: 1, Developing: 2, Fluent: 3, Advanced: 4, Expert: 5 };
+    const OB_LEVEL_NAME = { 1: 'Just Starting', 3: 'Building', 5: 'Expert' };
+    const OB_GENRE_LIST = ['Jazz', 'Blues', 'Rock', 'Classical', 'Latin', 'Gospel', 'Folk', 'R&B'];
+    const OB_TIME_LIST = [15, 30, 45, 60, 90, 120];
 
     let obStep = 0;
     let ob = null;
 
-    function obStyleFamily(genre) {
-        if (genre === 'Jazz') return 'jazz';
-        if (genre === 'Blues' || genre === 'Rock') return 'bluesRock';
-        if (genre === 'Classical') return 'classical';
-        if (genre === 'Folk') return 'folk';
-        return 'other';
-    }
-    function obSkillSet(s) {
-        if (s.instrument === 'guitar') {
-            const style = OB_GUITAR_STYLE[obStyleFamily(s.genre)];
-            const core = s.genre === 'Classical' ? OB_CLASSICAL_CORE : OB_GUITAR_CORE;
-            return [...core[s.level], { name: style.name, items: style[s.level] }];
-        }
-        if (s.instrument === 'drums' || s.instrument === 'percussion') return OB_SKILLS.drums;
-        return OB_SKILLS.general;
-    }
-    function obGoalSuggestions(s) {
-        let goals = OB_GOALS_BY_LEVEL[s.level].slice();
-        if (s.instrument !== 'guitar') goals = goals.map(g => g === 'Know the whole fretboard' ? 'Play in all 12 keys' : g === 'Learn the notes on the neck' ? 'Learn my scales in every key' : g);
-        if (s.genre === 'Classical') goals = goals.map(g => OB_CLASSICAL_GOALS[g] || g);
-        return [...goals, ...(OB_GOALS_BY_CONTEXT[s.context] || [])];
-    }
-    function obTimes(s) { return OB_TIMES[s.level]; }
     function obRead(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; }
     }
 
-    function obLoadState() {
-        const profile = obRead('practiceLabProfile', {});
-        const settings = obRead('practiceLabSettings', {});
-        const skillStatus = {};
-        obRead('practiceLabSkills', []).forEach(cat => (cat.items || []).forEach(it => {
-            if (it && it.name) skillStatus[it.name.toLowerCase()] = it.status || '';
-        }));
-        const time = parseInt(settings.time) || 30;
+    // Match free text ("electric guitar", "tenor sax") to a generator option, longest name first.
+    function obMatchInstrument(text) {
+        const t = (text || '').toLowerCase().replace(/\bsax\b/g, 'saxophone');
+        const values = [...document.getElementById('instrumentSelect').options].map(o => o.value).filter(v => v && v !== 'other');
+        return values.sort((a, b) => b.length - a.length).find(v => t.includes(v)) || '';
+    }
+
+    // Used only if the worker can't be reached: keep the answers as written.
+    function obFallbackRead(a) {
+        const bg = a.background.toLowerCase();
+        const yrs = (bg.match(/(\d+)\s*\+?\s*(years|yrs|year)/) || [])[1];
+        const y = yrs ? parseInt(yrs) : null;
+        const years = y === null ? '' : y < 2 ? 'less than 2 years' : y < 5 ? '2–5 years' : y < 10 ? '5–10 years' : y < 20 ? '10–20 years' : '20+ years';
+        const tm = a.time.toLowerCase();
+        const hours = tm.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?)/);
+        const mins = tm.match(/(\d+)\s*(min|minutes)?/);
+        const raw = hours ? parseFloat(hours[1]) * 60 : mins ? parseInt(mins[1]) : 30;
         return {
-            instrument: profile.instrument || settings.instrument || 'guitar',
-            instrumentOther: document.getElementById('instrumentOther').value.trim(),
-            genre: profile.genre || settings.genre || 'Jazz',
-            years: profile.years || '',
-            context: profile.context || '',
-            level: nearestDifficultyBucket(settings.difficulty || 3),
-            levelTouched: !!settings.difficulty,
-            focusTouched: false,
-            skillStatus,
-            goals: obRead('practiceLabGoals', []).slice(),
-            weaknesses: profile.weaknesses || '',
-            influences: profile.influences || '',
-            time,
-            focus: 'General'
+            instrument: obMatchInstrument(a.background) || 'guitar',
+            genre: OB_GENRE_LIST.find(g => bg.includes(g.toLowerCase())) || 'Other',
+            years, context: '', difficulty: 'Fluent',
+            time: OB_TIME_LIST.reduce((best, t) => Math.abs(t - raw) < Math.abs(best - raw) ? t : best),
+            primaryFocus: 'General',
+            weaknesses: a.trouble.slice(0, 500),
+            influences: a.influences.slice(0, 300),
+            goals: a.goals.split(/\n|;/).map(g => g.trim()).filter(Boolean).slice(0, 6),
+            skills: [],
+            fallback: true
         };
     }
 
-    function obChips(key, options, current) {
-        return `<div class="ob-chips">${options.map(([value, label]) =>
-            `<button type="button" class="ob-chip${String(current) === String(value) ? ' active' : ''}" data-k="${key}" data-v="${escapeHtml(value)}">${escapeHtml(label)}</button>`
-        ).join('')}</div>`;
+    async function obReadAnswers() {
+        const answers = { ...ob.answers };
+        const key = JSON.stringify(answers);
+        if (ob.parsed && ob.parsedFor === key) return;
+        ob.parsing = true;
+        ob.parsed = null;
+        obRender();
+        let parsed = null;
+        try {
+            const res = await fetch('https://practice-lab-proxy.gregdallasmusic.workers.dev', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'readIntake', model: getModelTier(), answers })
+            });
+            const data = await res.json();
+            const r = data && data.result;
+            if (res.ok && data.ok && r && Array.isArray(r.skills) && Array.isArray(r.goals)) parsed = r;
+        } catch (e) { console.error('readIntake error:', e); }
+        // The player may have gone back and changed something while this ran.
+        if (JSON.stringify(ob.answers) !== key) return;
+        ob.parsed = parsed || obFallbackRead(answers);
+        ob.parsedFor = key;
+        ob.parsing = false;
+        if (obStep === OB_LAST_QUESTION + 1) obRender();
     }
 
-    function obStepContent() {
-        const s = ob;
-        if (obStep === 0) return {
-            kicker: 'Welcome to The Practice Lab',
-            title: 'Practice with a plan',
-            sub: 'Five quick questions, then your first session.',
-            body: `<div class="ob-card"><ol class="ob-intro">
-                <li><b>Tell us where you're at.</b><span>What you play, what's solid, what isn't.</span></li>
-                <li><b>Get a session built for you.</b><span>Timed steps, each with one clear challenge.</span></li>
-                <li><b>Practice with the tools built in.</b><span>Drone, metronome and changes open right inside the step.</span></li>
-            </ol></div>`
-        };
-        if (obStep === 1) {
-            const instOptions = document.getElementById('instrumentSelect').innerHTML;
-            return {
-                title: 'What do you play?',
-                sub: 'Sessions are written for your instrument and style.',
-                body: `<div class="ob-card">
-                    <div class="form-row">
-                        <label for="obInstrument">Instrument</label>
-                        <select id="obInstrument">${instOptions}</select>
-                        <input type="text" id="obInstrumentOther" placeholder="Enter your instrument..." maxlength="100" value="${escapeHtml(s.instrumentOther)}" style="margin-top:0.5rem;${s.instrument === 'other' ? '' : 'display:none;'}">
-                    </div>
-                    <div class="form-row"><label>Style</label>${obChips('genre', OB_GENRES.map(g => [g, g]), s.genre)}</div>
-                    <div class="form-row"><label>Years playing</label>${obChips('years', OB_YEARS, s.years)}</div>
-                </div>`
-            };
-        }
-        if (obStep === 2) return {
-            title: 'Where are you at?',
-            sub: 'This sets how hard each session pushes.',
-            body: `<div class="ob-card">
-                <div class="form-row"><label>Level</label><div class="ob-levels">${OB_LEVELS.map(l =>
-                    `<button type="button" class="ob-level${s.level === l.value ? ' active' : ''}" data-k="level" data-v="${l.value}"><b>${l.name}</b><span>${l.desc}</span></button>`).join('')}</div></div>
-                <div class="form-row"><label>You play as a</label>${obChips('context', OB_CONTEXTS, s.context)}</div>
-            </div>`
-        };
-        if (obStep === 3) {
-            const cats = obSkillSet(s);
-            return {
-                title: 'Quick skill check',
-                sub: s.instrument === 'guitar'
-                    ? `Picked for ${s.genre === 'Other' ? '' : s.genre + ' '}guitar at the ${OB_LEVELS.find(l => l.value === s.level).name} level. Tap each one to mark it.`
-                    : 'Tap each one to mark it. Sessions build on what’s solid.',
-                body: `<div class="ob-card">
-                    <div class="ob-legend"><span><i class="ob-dot"></i>Not yet</span><span><i class="ob-dot working"></i>Working on it</span><span><i class="ob-dot mastered"></i>Solid</span></div>
-                    ${cats.map(cat => `<div class="ob-skill-cat"><div class="ob-skill-head">${escapeHtml(cat.name)}</div>${cat.items.map(name => {
-                        const st = s.skillStatus[name.toLowerCase()] || '';
-                        return `<button type="button" class="ob-skill ${st}" data-k="skill" data-v="${escapeHtml(name)}"><i class="ob-dot ${st}"></i><span class="ob-skill-name">${escapeHtml(name)}</span><span class="ob-skill-state">${OB_STATUS_LABEL[st]}</span></button>`;
-                    }).join('')}</div>`).join('')}
-                </div>`
-            };
-        }
-        if (obStep === 4) {
-            const suggestions = obGoalSuggestions(s);
-            const all = [...suggestions, ...s.goals.filter(g => !suggestions.includes(g))];
-            return {
-                title: 'What are you after?',
-                sub: 'Pick a few. Sessions keep coming back to these.',
-                body: `<div class="ob-card">
-                    <div class="form-row"><label>Goals</label>
-                        <div class="ob-chips" id="obGoalChips">${all.map(g =>
-                            `<button type="button" class="ob-chip goal${s.goals.includes(g) ? ' active' : ''}" data-k="goal" data-v="${escapeHtml(g)}">${escapeHtml(g)}</button>`).join('')}</div>
-                        <div class="ob-goal-add"><input type="text" id="obGoalInput" placeholder="Or write your own..." maxlength="200"><button type="button" onclick="obAddGoal()">Add</button></div>
-                    </div>
-                    <div class="form-row"><label for="obWeak">What feels shaky? <span class="ob-optional">(optional)</span></label>
-                        <textarea id="obWeak" maxlength="500" placeholder="${escapeHtml(s.genre === 'Classical' ? 'e.g. Fast scale passages get uneven. I tense up when I perform.' : OB_SHAKY_EXAMPLES[s.level])}">${escapeHtml(s.weaknesses)}</textarea></div>
-                    <div class="form-row"><label for="obInf">Who do you want to sound like? <span class="ob-optional">(optional)</span></label>
-                        <input type="text" id="obInf" maxlength="300" placeholder="${escapeHtml('e.g. ' + (OB_INFLUENCE_EXAMPLES[s.genre] || 'Players, records or bands you love'))}" value="${escapeHtml(s.influences)}"></div>
-                </div>`
-            };
-        }
-        if (obStep === 5) return {
-            title: 'Your first session',
-            sub: 'You can change these every time you generate.',
-            body: `<div class="ob-card">
-                <div class="form-row"><label>How long?</label>${obChips('time', obTimes(s).map(t => [t, t + ' min']), s.time)}</div>
-                <div class="form-row"><label>Focus on</label>${obChips('focus', OB_FOCUSES, s.focus)}</div>
-            </div>`
-        };
-        return { kicker: 'All set', title: 'Here’s what we’ll use', sub: '', body: obSummaryHtml() };
+    function obLoadState() {
+        const saved = obRead('practiceLabSetupAnswers', {});
+        const answers = {};
+        OB_QUESTIONS.forEach(q => { answers[q.key] = saved[q.key] || ''; });
+        return { answers, parsed: null, parsedFor: '', parsing: false };
     }
 
-    function obInstrumentLabel() {
-        if (ob.instrument === 'other') return ob.instrumentOther || 'Other';
-        const opt = [...document.getElementById('instrumentSelect').options].find(o => o.value === ob.instrument);
-        return opt ? opt.textContent : ob.instrument;
+    function obInstrumentLabel(p) {
+        const value = obMatchInstrument(p.instrument);
+        const opt = value && [...document.getElementById('instrumentSelect').options].find(o => o.value === value);
+        return opt ? opt.textContent : p.instrument.replace(/^./, c => c.toUpperCase());
     }
 
     function obSummaryHtml() {
-        const s = ob;
+        if (ob.parsing || !ob.parsed) return `<div class="ob-card"><p class="ob-reading">Reading your answers…</p></div>`;
+        const p = ob.parsed;
         const solid = [], working = [];
-        obSkillSet(s).forEach(cat => cat.items.forEach(name => {
-            const st = s.skillStatus[name.toLowerCase()];
-            if (st === 'mastered') solid.push(name); else if (st === 'working') working.push(name);
+        p.skills.forEach(cat => cat.items.forEach(it => {
+            if (it.status === 'mastered') solid.push(it.name); else if (it.status === 'working') working.push(it.name);
         }));
-        const yearsLabel = (OB_YEARS.find(y => y[0] === s.years) || [])[1];
-        const contextLabel = (OB_CONTEXTS.find(c => c[0] === s.context) || [])[1];
-        const playing = [obInstrumentLabel(), s.genre, yearsLabel && yearsLabel + ' playing', contextLabel].filter(Boolean).join(' · ');
-        const level = OB_LEVELS.find(l => l.value === s.level);
-        const skillsText = [solid.length ? 'Solid: ' + solid.join(', ') + '.' : '', working.length ? 'Working on: ' + working.join(', ') + '.' : ''].filter(Boolean).join(' ') || 'Nothing marked yet.';
-        const focusLabel = (OB_FOCUSES.find(f => f[0] === s.focus) || [, s.focus])[1];
+        const contextLabel = p.context ? p.context.replace(/^./, c => c.toUpperCase()) : '';
+        const you = [obInstrumentLabel(p), p.genre !== 'Other' ? p.genre : '', p.years && p.years + ' playing', contextLabel].filter(Boolean).join(' · ');
+        const level = OB_LEVEL_NAME[nearestDifficultyBucket(OB_DIFFICULTY_NUM[p.difficulty] || 3)];
+        const focusLabel = p.primaryFocus === 'General' ? 'a bit of everything' : p.primaryFocus;
+        const list = items => `<ul class="ob-summary-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
         const row = (label, value) => `<div class="ob-summary-row"><div class="ob-summary-label">${label}</div><div class="ob-summary-value">${value}</div></div>`;
         return `<div class="ob-card">
-            ${row('You', escapeHtml(playing))}
-            ${row('Level', escapeHtml(level ? level.name : ''))}
-            ${row('Skills', escapeHtml(skillsText))}
-            ${row('Goals', s.goals.length ? escapeHtml(s.goals.join('; ')) : 'None yet.')}
-            ${s.weaknesses ? row('Shaky', escapeHtml(s.weaknesses)) : ''}
-            ${row('First session', escapeHtml(s.time + ' min · ' + focusLabel))}
+            ${row('You', escapeHtml(you))}
+            ${p.fallback ? '' : row('Level', escapeHtml(level))}
+            ${solid.length ? row('Already solid', list(solid)) : ''}
+            ${working.length ? row('Working on', list(working)) : ''}
+            ${p.goals.length ? row('Goals', list(p.goals)) : ''}
+            ${row('First session', escapeHtml(p.time + ' min, focused on ' + focusLabel))}
         </div>
         <button type="button" class="generate-btn ob-finish" onclick="finishOnboarding()">Build My First Session</button>
-        <p class="ob-note">Change any of this later in Profile and Skills &amp; Goals.</p>`;
+        <p class="ob-note">${p.fallback ? 'We couldn’t read your answers just now, so they’ll go in as written. ' : 'Not quite right? Go back and change an answer. '}You can edit all of this later in Profile and Skills &amp; Goals.</p>`;
     }
 
     function obRender() {
-        const c = obStepContent();
-        const isQuestion = obStep >= 1 && obStep <= OB_QUESTION_STEPS;
-        document.getElementById('obKicker').textContent = c.kicker || `Step ${obStep} of ${OB_QUESTION_STEPS}`;
-        document.getElementById('obProgress').style.width = (Math.min(obStep, OB_QUESTION_STEPS + 1) / (OB_QUESTION_STEPS + 1) * 100) + '%';
-        document.getElementById('obTitle').textContent = c.title;
-        const sub = document.getElementById('obSub');
-        sub.textContent = c.sub;
-        sub.style.display = c.sub ? '' : 'none';
-        document.getElementById('obBody').innerHTML = c.body;
+        const isQuestion = obStep >= 1 && obStep <= OB_LAST_QUESTION;
+        const q = isQuestion ? OB_QUESTIONS[obStep - 1] : null;
+        let kicker, title, sub, body;
+        if (obStep === 0) {
+            kicker = 'Welcome to The Practice Lab';
+            title = 'Practice with a plan';
+            sub = 'A few questions, in your own words, then your first session.';
+            body = `<div class="ob-card"><ol class="ob-intro">
+                <li><b>Tell us where you're at.</b><span>What you play, what's solid, what isn't.</span></li>
+                <li><b>Get a session built for you.</b><span>Timed steps, each with one clear challenge.</span></li>
+                <li><b>Practice with the tools built in.</b><span>Drone, metronome and changes open right inside the step.</span></li>
+            </ol></div>`;
+        } else if (q) {
+            kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
+            title = q.title;
+            sub = q.sub;
+            body = `<textarea id="obAnswer" class="ob-answer${q.short ? ' short' : ''}" maxlength="${q.key === 'influences' ? 300 : 600}" placeholder="${escapeHtml(q.placeholder)}" aria-labelledby="obTitle">${escapeHtml(ob.answers[q.key])}</textarea>
+                <p class="ob-hint" id="obHint"></p>`;
+        } else {
+            kicker = 'Here’s what we heard';
+            title = ob.parsing || !ob.parsed ? 'One moment' : 'Your starting point';
+            sub = '';
+            body = obSummaryHtml();
+        }
+        document.getElementById('obKicker').textContent = kicker;
+        document.getElementById('obProgress').style.width = (Math.min(obStep, OB_LAST_QUESTION + 1) / (OB_LAST_QUESTION + 1) * 100) + '%';
+        document.getElementById('obTitle').textContent = title;
+        const subEl = document.getElementById('obSub');
+        subEl.textContent = sub;
+        subEl.style.display = sub ? '' : 'none';
+        document.getElementById('obBody').innerHTML = body;
         document.getElementById('obBack').hidden = obStep === 0;
         const next = document.getElementById('obNext');
-        next.style.display = obStep > OB_QUESTION_STEPS ? 'none' : '';
-        next.textContent = obStep === 0 ? 'Let’s go →' : obStep === OB_QUESTION_STEPS ? 'Review →' : 'Next →';
-        document.getElementById('obSkip').style.visibility = isQuestion || obStep === 0 ? 'visible' : 'hidden';
+        next.style.display = obStep > OB_LAST_QUESTION ? 'none' : '';
+        next.textContent = obStep === 0 ? 'Let’s go →' : (q && !ob.answers[q.key].trim() && q.key !== 'background') ? 'Skip →' : 'Next →';
+        document.getElementById('obSkip').style.visibility = obStep <= OB_LAST_QUESTION ? 'visible' : 'hidden';
 
-        const inst = document.getElementById('obInstrument');
-        if (inst) {
-            inst.value = ob.instrument;
-            inst.addEventListener('change', () => {
-                ob.instrument = inst.value;
-                const other = document.getElementById('obInstrumentOther');
-                other.style.display = inst.value === 'other' ? '' : 'none';
-                if (inst.value === 'other') other.focus();
+        const answer = document.getElementById('obAnswer');
+        if (answer) {
+            answer.addEventListener('input', () => {
+                ob.answers[q.key] = answer.value;
+                if (q.key !== 'background') next.textContent = answer.value.trim() ? 'Next →' : 'Skip →';
+                document.getElementById('obHint').textContent = '';
+            });
+            // Enter moves on for the one-line answers; Cmd/Ctrl+Enter for the rest.
+            answer.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && (q.short || e.metaKey || e.ctrlKey)) { e.preventDefault(); obGo(1); }
             });
         }
-        const goalInput = document.getElementById('obGoalInput');
-        if (goalInput) goalInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); obAddGoal(); } });
-    }
-
-    // One delegated handler for every chip, level card and skill row.
-    document.getElementById('obBody').addEventListener('click', e => {
-        const btn = e.target.closest('[data-k]');
-        if (!btn) return;
-        const k = btn.dataset.k, v = btn.dataset.v;
-        if (k === 'skill') {
-            const order = ['', 'working', 'mastered'];
-            const key = v.toLowerCase();
-            const st = order[(order.indexOf(ob.skillStatus[key] || '') + 1) % order.length];
-            ob.skillStatus[key] = st;
-            btn.className = 'ob-skill ' + st;
-            btn.querySelector('.ob-dot').className = 'ob-dot ' + st;
-            btn.querySelector('.ob-skill-state').textContent = OB_STATUS_LABEL[st];
-            return;
-        }
-        if (k === 'goal') {
-            const i = ob.goals.indexOf(v);
-            if (i === -1) ob.goals.push(v); else ob.goals.splice(i, 1);
-            btn.classList.toggle('active', i === -1);
-            return;
-        }
-        ob[k] = (k === 'level' || k === 'time') ? parseInt(v) : v;
-        if (k === 'level') ob.levelTouched = true;
-        if (k === 'focus') ob.focusTouched = true;
-        // Years playing suggests a starting level until the player picks one.
-        if (k === 'years' && !ob.levelTouched) ob.level = v === 'less than 2 years' ? 1 : 3;
-        btn.parentElement.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('active', b === btn));
-    });
-
-    function obAddGoal() {
-        const input = document.getElementById('obGoalInput');
-        const val = input.value.trim();
-        if (!val) return;
-        if (!ob.goals.includes(val)) {
-            ob.goals.push(val);
-            const chips = document.getElementById('obGoalChips');
-            const existing = [...chips.children].find(c => c.dataset.v === val);
-            if (existing) existing.classList.add('active');
-            else chips.insertAdjacentHTML('beforeend', `<button type="button" class="ob-chip goal active" data-k="goal" data-v="${escapeHtml(val)}">${escapeHtml(val)}</button>`);
-        }
-        input.value = '';
-    }
-
-    function obSaveFields() {
-        const get = id => document.getElementById(id);
-        if (get('obInstrument')) ob.instrument = get('obInstrument').value;
-        if (get('obInstrumentOther')) ob.instrumentOther = get('obInstrumentOther').value.trim();
-        if (get('obWeak')) ob.weaknesses = get('obWeak').value.trim();
-        if (get('obInf')) ob.influences = get('obInf').value.trim();
     }
 
     function obGo(dir) {
-        obSaveFields();
-        obStep = Math.max(0, Math.min(OB_QUESTION_STEPS + 1, obStep + dir));
-        if (obStep === OB_QUESTION_STEPS) {
-            // Session length and focus follow the level unless already chosen.
-            const times = obTimes(ob);
-            if (!times.includes(ob.time)) ob.time = times.reduce((a, t) => Math.abs(t - ob.time) < Math.abs(a - ob.time) ? t : a);
-            if (!ob.focusTouched) ob.focus = ob.level === 1 ? 'Fundamentals' : 'General';
+        const q = OB_QUESTIONS[obStep - 1];
+        if (dir > 0 && q && q.key === 'background' && !ob.answers.background.trim()) {
+            document.getElementById('obHint').textContent = 'Tell us what you play so sessions are written for your instrument.';
+            document.getElementById('obAnswer').focus();
+            return;
         }
+        obStep = Math.max(0, Math.min(OB_LAST_QUESTION + 1, obStep + dir));
         obRender();
         document.getElementById('onboarding').scrollTop = 0;
-        document.getElementById('obTitle').focus();
+        const answer = document.getElementById('obAnswer');
+        if (answer) answer.focus(); else document.getElementById('obTitle').focus();
+        if (obStep === OB_LAST_QUESTION + 1) obReadAnswers();
     }
 
     function openOnboarding() {
@@ -6191,7 +5882,8 @@
         document.getElementById('onboarding').classList.add('open');
         document.body.classList.add('ob-open');
         document.getElementById('onboarding').scrollTop = 0;
-        document.getElementById('obTitle').focus();
+        const answer = document.getElementById('obAnswer');
+        if (answer) answer.focus(); else document.getElementById('obTitle').focus();
     }
 
     function closeOnboarding(skipped) {
@@ -6203,28 +5895,33 @@
     }
 
     function finishOnboarding() {
-        obSaveFields();
-        const s = ob;
+        const p = ob.parsed;
+        if (!p) return;
+        const matched = obMatchInstrument(p.instrument);
+        const instrument = matched || 'other';
+        const difficulty = OB_DIFFICULTY_NUM[p.difficulty] || 3;
+        localStorage.setItem('practiceLabSetupAnswers', JSON.stringify(ob.answers));
+
         const profile = obRead('practiceLabProfile', {});
         Object.assign(profile, {
-            instrument: s.instrument, genre: s.genre, years: s.years, context: s.context,
-            weaknesses: s.weaknesses, influences: s.influences, updatedAt: new Date().toISOString()
+            instrument, genre: p.genre, years: p.years || profile.years || '', context: p.context || profile.context || '',
+            weaknesses: p.weaknesses, influences: p.influences, updatedAt: new Date().toISOString()
         });
         localStorage.setItem('practiceLabProfile', JSON.stringify(profile));
 
         const settings = obRead('practiceLabSettings', {});
-        Object.assign(settings, { instrument: s.instrument, genre: s.genre, difficulty: String(s.level), time: String(s.time) });
+        Object.assign(settings, { instrument, genre: p.genre, difficulty: String(difficulty), time: String(p.time) });
         localStorage.setItem('practiceLabSettings', JSON.stringify(settings));
 
-        localStorage.setItem('practiceLabGoals', JSON.stringify([...new Set(s.goals)]));
+        const goals = obRead('practiceLabGoals', []);
+        localStorage.setItem('practiceLabGoals', JSON.stringify([...new Set([...goals, ...p.goals])]));
 
         // Merge into any existing inventory: update matching items, add the rest.
         const skills = obRead('practiceLabSkills', []);
-        obSkillSet(s).forEach(tmpl => {
+        p.skills.forEach(tmpl => {
             let cat = skills.find(c => (c.name || '').toLowerCase() === tmpl.name.toLowerCase());
             if (!cat) { cat = { name: tmpl.name, items: [] }; skills.push(cat); }
-            tmpl.items.forEach(name => {
-                const status = s.skillStatus[name.toLowerCase()] || '';
+            tmpl.items.forEach(({ name, status }) => {
                 const item = cat.items.find(it => (it.name || '').toLowerCase() === name.toLowerCase());
                 if (item) item.status = status; else cat.items.push({ name, status });
             });
@@ -6233,15 +5930,15 @@
         localStorage.setItem('practiceLabOnboarded', JSON.stringify({ at: new Date().toISOString(), completed: true }));
 
         // Apply to the generator form, then build the session from it.
-        document.getElementById('instrumentSelect').value = s.instrument;
+        document.getElementById('instrumentSelect').value = instrument;
         const instOther = document.getElementById('instrumentOther');
-        instOther.style.display = s.instrument === 'other' ? 'block' : 'none';
-        if (s.instrument === 'other') instOther.value = s.instrumentOther;
-        document.getElementById('genreSelect').value = s.genre;
-        document.getElementById('genreOther').style.display = s.genre === 'Other' ? 'block' : 'none';
-        setDifficultyButton(s.level);
-        document.getElementById('timeSelect').value = String(s.time);
-        document.getElementById('primarySelect').value = s.focus;
+        instOther.style.display = instrument === 'other' ? 'block' : 'none';
+        if (instrument === 'other') instOther.value = p.instrument;
+        document.getElementById('genreSelect').value = p.genre;
+        document.getElementById('genreOther').style.display = p.genre === 'Other' ? 'block' : 'none';
+        setDifficultyButton(difficulty);
+        document.getElementById('timeSelect').value = String(p.time);
+        document.getElementById('primarySelect').value = p.primaryFocus;
 
         closeOnboarding(false);
         showView('main');
