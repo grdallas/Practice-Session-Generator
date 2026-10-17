@@ -2095,6 +2095,28 @@
             margin-bottom: 1.75rem;
         }
         .ob-card .form-row label { margin-bottom: 0.6rem; }
+        .ob-intro { list-style: none; counter-reset: ob-intro; }
+        .ob-intro li {
+            counter-increment: ob-intro;
+            display: grid;
+            grid-template-columns: 2.25rem 1fr;
+            gap: 0.25rem 0.75rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .ob-intro li:first-child { padding-top: 0; }
+        .ob-intro li:last-child { border-bottom: none; padding-bottom: 0; }
+        .ob-intro li::before {
+            content: counter(ob-intro);
+            grid-row: span 2;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 2rem;
+            line-height: 1;
+            color: var(--amber);
+        }
+        .ob-intro b { font-weight: 600; color: var(--ink); }
+        .ob-intro span { font-size: 0.88rem; color: var(--ink-muted); }
         .ob-answer {
             display: block;
             font-size: 1.05rem;
@@ -2133,6 +2155,7 @@
         .ob-summary-row:last-child { border-bottom: none; padding-bottom: 0; }
         .ob-summary-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 0.25rem; }
         .ob-summary-value { font-size: 0.92rem; color: var(--ink-light); line-height: 1.5; }
+        .ob-lead { margin-bottom: 1.75rem; }
         .ob-note { text-align: center; font-size: 0.82rem; font-style: italic; color: var(--ink-muted); }
         @media (max-width: 640px) {
             .ob-wrap { padding: 1.5rem 16px 3rem; }
@@ -5814,12 +5837,13 @@
         if (obStep === 0) {
             kicker = 'Welcome to The Practice Lab';
             title = 'Practice with a plan';
-            sub = 'A few questions, in your own words, then your first session.';
+            sub = 'Most practice time goes to deciding what to work on, or to playing what you already know.';
             body = `<div class="ob-card"><ol class="ob-intro">
-                <li><b>Tell us where you're at.</b><span>What you play, what's solid, what isn't.</span></li>
-                <li><b>Get a session built for you.</b><span>Timed steps, each with one clear challenge.</span></li>
-                <li><b>Practice with the tools built in.</b><span>Drone, metronome and changes open right inside the step.</span></li>
-            </ol></div>`;
+                <li><b>Every session is built for you.</b><span>Your strengths, your trouble spots, your goals.</span></li>
+                <li><b>Each step is one clear challenge.</b><span>Timed, so you always know what you're working on and for how long.</span></li>
+                <li><b>The tools are right there.</b><span>Drone, metronome and changes open inside the step.</span></li>
+            </ol></div>
+            <p class="ob-note ob-lead">Six quick questions, in your own words, and your first session is ready.</p>`;
         } else if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
             title = q.title;
