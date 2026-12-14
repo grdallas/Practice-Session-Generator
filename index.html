@@ -88,13 +88,12 @@
 
         .header {
             text-align: center;
-            margin: -2rem -2rem 2rem;
+            /* Full-bleed: calc(-50vw + 50%) reaches exactly to the screen edge at
+               any width. The old fixed -2rem overshot it, so the page scrolled sideways. */
+            margin: -2rem calc(-50vw + 50%) 2rem;
             background: var(--ink);
             color: var(--paper);
             padding: 1.8rem 2rem 0;
-        }
-        @media (min-width: 840px) {
-            .header { margin-left: calc(-50vw + 50% - 2rem); margin-right: calc(-50vw + 50% - 2rem); padding-left: 2rem; padding-right: 2rem; }
         }
 
         .back-link {
@@ -764,7 +763,7 @@
             border: 1px solid var(--amber);
             box-shadow: -6px 0 24px rgba(0,0,0,0.3);
         }
-        .timer-panel.active { display: flex; }
+        .timer-panel.active { display: flex; min-height: max-content; } /* a short step must not push the buttons out of the box */
 
         /* ── Docked timer bar ───────────────────────────────────────────────
            Applied by timerLoadStep() whenever there isn't enough gutter for
@@ -779,21 +778,38 @@
             bottom: 0;
             width: auto;
             height: auto;
+            min-height: 0;
             max-height: 45vh;
             overflow-y: auto;
             border: none;
             border-top: 2px solid var(--amber);
             outline: none;
             box-shadow: 0 -6px 24px rgba(0,0,0,0.35);
-            padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-            gap: 0.4rem;
+            padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+            /* Two rows, so the step you're reading keeps the screen. */
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.1rem 1rem;
+            align-items: center;
         }
-        .timer-panel.active.docked .timer-log { display: none; }
-        .timer-panel.active.docked .timer-panel-countdown { font-size: 1.9rem; }
-        .timer-panel.active.docked .timer-panel-controls { flex-wrap: wrap; gap: 0.35rem; }
-        .timer-panel.active.docked .timer-panel-btn { flex: 1 1 auto; min-width: 44px; min-height: 38px; }
+        .timer-panel.active.docked .timer-log,
+        .timer-panel.active.docked .timer-panel-step-label { display: none; }
+        .timer-panel.active.docked .timer-panel-step-name {
+            grid-column: 1;
+            grid-row: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .timer-panel.active.docked .timer-panel-elapsed { grid-column: 1; grid-row: 2; text-align: left; }
+        .timer-panel.active.docked .timer-panel-countdown { grid-column: 2; grid-row: 1 / 3; font-size: 1.9rem; }
+        .timer-panel.active.docked .timer-panel-progress { grid-column: 1 / -1; margin: 0.3rem 0; }
+        .timer-panel.active.docked .timer-active-section { grid-column: 1 / -1; border-top: none; padding-top: 0; }
+        .timer-panel.active.docked .timer-panel-controls { display: flex; gap: 0.3rem; }
+        .timer-panel.active.docked .timer-panel-btn { flex: 1 1 auto; width: auto; min-width: 38px; min-height: 42px; padding: 0.3rem; white-space: nowrap; }
         /* Keep the docked bar from covering the last step's controls. */
-        body.timer-docked .session-output { padding-bottom: 45vh; }
+        body.timer-docked .session-output { padding-bottom: calc(var(--timer-bar-h, 0px) + 1rem); }
+        html { scroll-padding-bottom: var(--timer-bar-h, 0px); }
 
         .timer-log {
             flex: 1;
@@ -905,6 +921,7 @@
             background: rgba(196,83,28, 0.1) !important;
         }
         .tool-step.timer-done { opacity: 0.45; }
+        .tool-step.timer-done.module-active { opacity: 1; } /* the open tool lives in this card and would fade with it */
         .session-log {
             display: none;
             margin-top: 1.5rem;
@@ -2028,7 +2045,11 @@
                 bottom: var(--timer-bar-h, 0px);
                 top: auto;
                 width: auto;
-                max-height: calc(70vh - var(--timer-bar-h, 0px));
+                /* A real height, not just a max: an iframe has no natural height,
+                   so without one it collapsed to 150px. */
+                --sheet-h: calc(70vh - var(--timer-bar-h, 0px));
+                height: var(--sheet-h);
+                max-height: var(--sheet-h);
                 margin-top: 0;
                 border: none;
                 border-top: 2px solid var(--ink);
@@ -2036,12 +2057,19 @@
                 z-index: 90;
             }
             .tool-panel.open.embedded iframe { min-height: 0; flex: 1; }
+            .tool-panel.open.embedded.fit { height: auto; }
+            /* Room to scroll any step, even the last, up above the sheet. */
+            body.tool-in-step .session-output { padding-bottom: 72vh; }
+        }
+        /* Phone on its side: use nearly the whole screen. */
+        @media (max-width: 900px) and (max-height: 500px) {
+            .tool-panel.open.embedded { --sheet-h: calc(100vh - var(--timer-bar-h, 0px) - 1rem); }
         }
         .step-footer .open-tool-btn {
             margin-right: auto;
         }
         .tool-panel.open.embedded.fit iframe {
-            flex: none;
+            flex: 0 1 auto;
             min-height: 0;
             transition: height 0.15s ease;
         }
@@ -3223,6 +3251,7 @@
             const newStep = data.result;
 
             currentSession.steps[index] = newStep;
+            saveCurrentSession();
 
             if (stepEl) {
                 const container = stepEl.parentElement;
@@ -3279,6 +3308,7 @@
             const newStep = data.result;
 
             currentSession.steps[index] = newStep;
+            saveCurrentSession();
 
             const stepEl = document.querySelector(`.tool-step[data-index="${index}"]`);
             if (stepEl) {
@@ -3305,38 +3335,73 @@
         }
     }
 
-    function renderSession(session, instrument, primaryFocus, time) {
+    // Identity of the session on screen. Its id is what Favorite and the log go by.
+    let currentSessionInfo = null;
+    const SESSION_RESTORE_HOURS = 24;
+
+    function currentSessionEntry() {
+        const { id, date, instrument, genre, primaryFocus } = currentSessionInfo;
+        return {
+            id, date, instrument, genre, primaryFocus,
+            title: currentSession.title || 'Practice Session',
+            meta: currentSession.meta || '',
+            steps: (currentSession.steps || []).map((step, i) => ({
+                name: step.tool || 'Practice',
+                planned: step.duration || '—',
+                actual: timerStepLog[i] ? formatTime(timerStepLog[i].seconds) : '—',
+                instruction: step.instruction || ''
+            })),
+            totalTime: timerSessionElapsed > 0 ? formatTime(timerSessionElapsed) : '—',
+            completed: false
+        };
+    }
+
+    // Keeps the session on screen safe from a refresh. Called again after a swap
+    // or an easier/harder change so the latest version is the one that comes back.
+    function saveCurrentSession() {
+        try {
+            localStorage.setItem('practiceLogDraft', JSON.stringify({ info: currentSessionInfo, session: currentSession, savedAt: Date.now() }));
+        } catch (e) { console.error('Auto-save error:', e); }
+    }
+
+    function restoreSession() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('practiceLogDraft') || 'null');
+            if (!saved || !saved.info || !saved.session || !Array.isArray(saved.session.steps) || !saved.session.steps.length) return;
+            if (Date.now() - saved.savedAt > SESSION_RESTORE_HOURS * 3600 * 1000) return;
+            const focusEl = document.getElementById('focus');
+            if (!focusEl.value) focusEl.value = saved.info.focus || '';
+            renderSession(saved.session, saved.info.instrument, saved.info.primaryFocus, saved.info.time, saved);
+        } catch (e) { console.error('Restore error:', e); }
+    }
+    // Waits for the rest of this script, which a session needs.
+    document.addEventListener('DOMContentLoaded', restoreSession);
+
+    function renderSession(session, instrument, primaryFocus, time, saved = null) {
         timerStop(); // reset timer on new session
+        timerStepLog = [];
+        timerSessionElapsed = 0;
+        document.getElementById('sessionLog').classList.remove('visible');
         currentSession = session;
         document.getElementById('sessionStartRow').style.display = '';
         const logBtn = document.getElementById('logSessionBtn'); if(logBtn) logBtn.style.display = '';
-        const favBtn = document.getElementById('favSessionBtn'); if(favBtn) { favBtn.style.display = ''; favBtn.classList.remove('starred'); favBtn.textContent = '★ Favorite'; }
+        const favBtn = document.getElementById('favSessionBtn'); if(favBtn) favBtn.style.display = '';
         currentInstrument = instrument;
         currentPrimaryFocus = primaryFocus;
 
-        // Auto-save every generated session immediately
-        try {
-            const entry = {
-                id: Date.now(),
-                date: new Date().toISOString(),
-                instrument: instrument || 'Not specified',
-                genre: document.getElementById('genreSelect') ? document.getElementById('genreSelect').value : '',
-                primaryFocus: primaryFocus || '',
-                title: session.title || 'Practice Session',
-                meta: session.meta || '',
-                steps: (session.steps || []).map(step => ({
-                    name: step.tool || 'Practice',
-                    planned: step.duration || '—',
-                    actual: '—',
-                    instruction: step.instruction || ''
-                })),
-                totalTime: '—',
-                completed: false
-            };
-            // Store as draft — only moves to main log when user clicks Save to Log
-            localStorage.setItem('practiceLogDraft', JSON.stringify(entry));
-            window._currentLogEntryId = entry.id;
-        } catch(e) { console.error('Auto-save error:', e); }
+        currentSessionInfo = saved ? saved.info : {
+            id: Date.now(),
+            date: new Date().toISOString(),
+            instrument: instrument || 'Not specified',
+            genre: document.getElementById('genreSelect') ? document.getElementById('genreSelect').value : '',
+            primaryFocus: primaryFocus || '',
+            time,
+            focus: document.getElementById('focus').value
+        };
+        askThreads = {}; // questions belong to the session they were asked in
+        closeAskPanel();
+        saveCurrentSession();
+        updateFavoriteButton();
 
         document.getElementById('sessionTitle').textContent = session.title;
         document.getElementById('sessionMeta').textContent = (session.meta || '') + ` — ${time}`;
@@ -3366,6 +3431,7 @@
 
     function startNewSession() {
         timerStop();
+        localStorage.removeItem('practiceLogDraft');
         document.getElementById('sessionOutput').classList.remove('active');
         document.querySelector('.form-section').style.display = '';
         document.getElementById('generateBtn').style.display = '';
@@ -3501,27 +3567,10 @@
     function logSession(isAuto) {
         if (!currentSession) return;
         try {
-            const updatedSteps = currentSession.steps.map((step, i) => ({
-                name: step.tool || 'Practice',
-                planned: step.duration || '—',
-                actual: timerStepLog[i] ? formatTime(timerStepLog[i].seconds) : '—',
-                instruction: step.instruction || ''
-            }));
-
-            const entry = {
-                id: Date.now(),
-                date: new Date().toISOString(),
-                instrument: currentInstrument || 'Not specified',
-                genre: document.getElementById('genreSelect') ? document.getElementById('genreSelect').value : '',
-                title: currentSession.title || 'Practice Session',
-                meta: currentSession.meta || '',
-                steps: updatedSteps,
-                totalTime: timerSessionElapsed > 0 ? formatTime(timerSessionElapsed) : '—',
-                completed: true,
-                primaryFocus: currentPrimaryFocus || ''
-            };
-
             const existing = JSON.parse(localStorage.getItem('practiceLog') || '[]');
+            const entry = { ...currentSessionEntry(), date: new Date().toISOString(), completed: true };
+            // Saving the same session twice makes a second entry, which needs its own id.
+            if (existing.some(e => e.id === entry.id)) entry.id = Date.now();
             existing.unshift(entry);
             if (existing.length > 200) existing.splice(200);
             localStorage.setItem('practiceLog', JSON.stringify(existing));
@@ -3734,28 +3783,24 @@
         try { localStorage.setItem('practiceLabFavorites', JSON.stringify(favs)); } catch(e) {}
     }
 
-    function favoriteCurrentSession() {
-        if (!currentSession) return;
+    function updateFavoriteButton() {
         const btn = document.getElementById('favSessionBtn');
-        // Get the most recently saved entry (just auto-saved when session generated)
-        try {
-            const entries = JSON.parse(localStorage.getItem('practiceLog') || '[]');
-            if (!entries.length) return;
-            const entry = entries[0]; // most recent
-            const favs = getFavorites();
-            const already = favs.findIndex(f => f.id === entry.id);
-            if (already >= 0) {
-                favs.splice(already, 1);
-                btn.classList.remove('starred');
-                btn.textContent = '★ Favorite';
-            } else {
-                favs.unshift({...entry, favoritedAt: new Date().toISOString()});
-                btn.classList.add('starred');
-                btn.textContent = '★ Favorited';
-            }
-            saveFavorites(favs);
-            updateFavSection();
-        } catch(e) { console.error(e); }
+        if (!btn || !currentSessionInfo) return;
+        const on = getFavorites().some(f => f.id === currentSessionInfo.id);
+        btn.classList.toggle('starred', on);
+        btn.textContent = on ? '★ Favorited' : '★ Favorite';
+    }
+
+    function favoriteCurrentSession() {
+        if (!currentSession || !currentSessionInfo) return;
+        const favs = getFavorites();
+        const already = favs.findIndex(f => f.id === currentSessionInfo.id);
+        if (already >= 0) favs.splice(already, 1);
+        else favs.unshift({ ...currentSessionEntry(), favoritedAt: new Date().toISOString() });
+        saveFavorites(favs);
+        updateFavSection();
+        updateFavoriteButton();
+        renderInlineLog();
     }
 
     function toggleFavFromLog(e, entryId) {
@@ -3763,8 +3808,8 @@
         const favs = getFavorites();
         const entries = JSON.parse(localStorage.getItem('practiceLog') || '[]');
         const entry = entries.find(en => en.id === entryId);
-        if (!entry) return;
         const idx = favs.findIndex(f => f.id === entryId);
+        if (!entry && idx < 0) return; // a favorite needn't be in the log to be removed
         if (idx >= 0) {
             favs.splice(idx, 1);
         } else {
@@ -3781,6 +3826,7 @@
         }
         saveFavorites(favs);
         updateFavSection();
+        updateFavoriteButton();
         renderInlineLog();
     }
 
@@ -3936,7 +3982,7 @@
             if (!panel.classList.contains('fit')) return;
             // Grow to fit the tool, up to most of the screen; past that the tool scrolls inside.
             const sheet = window.innerWidth <= 900;
-            const cap = sheet ? window.innerHeight * 0.7 - 60 : window.innerHeight * 0.85;
+            const cap = window.innerHeight * (sheet ? 0.7 : 0.85); // on a phone the sheet itself shrinks this to fit above the timer
             panelFrame.style.height = Math.round(Math.min(h, cap)) + 'px';
             return;
         }
@@ -4752,13 +4798,15 @@
         frame.src = src;
         panel.classList.add('open');
         panel.classList.add('embedded');
+        document.body.classList.toggle('tool-in-step', !!stepEl);
 
         // Move the shared panel node into this step's own card so the tool
         // renders where it belongs instead of floating elsewhere on the page.
         if (stepEl) {
             stepEl.appendChild(panel);
             setTimeout(() => {
-                stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                // On a phone the tool covers the lower part of the screen, so the step goes to the top.
+                stepEl.scrollIntoView({ behavior: 'smooth', block: window.innerWidth <= 900 ? 'start' : 'nearest' });
             }, 100);
         }
     }
@@ -4769,6 +4817,7 @@
         panel.classList.remove('open');
         panel.classList.remove('embedded');
         panel.classList.remove('fit');
+        document.body.classList.remove('tool-in-step');
         frame.style.height = '';
         frame.src = '';
         const home = document.getElementById('toolPanelHome');
@@ -4916,8 +4965,9 @@
         document.documentElement.style.setProperty('--timer-bar-h', h + 'px');
     }
     window.addEventListener('resize', () => {
-        syncTimerBarHeight();
-        if (document.body.classList.contains('timer-running')) timerLoadStep(timerCurrentStep);
+        // Only move the panel. Phones fire resize whenever the address bar hides,
+        // and reloading the step here used to restart its clock.
+        if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
     });
 
     let timerCurrentStep = 0;
@@ -4955,7 +5005,6 @@
         if (tLog) tLog.innerHTML = '';
         document.getElementById('timerPanel').classList.add('active');
         document.body.classList.add('timer-running');
-        syncTimerBarHeight();
         document.getElementById('sessionStartRow').style.display = 'none';
         // Start overall elapsed counter
         if (timerElapsedInterval) clearInterval(timerElapsedInterval);
@@ -4967,6 +5016,53 @@
             }
         }, 1000);
         timerLoadStep(0);
+    }
+
+    function timerPlacePanel(index) {
+        const stepEl = document.querySelectorAll('.tool-step')[index];
+        if (!stepEl) return;
+        // Position timer panel so it pops out slightly past the active
+        // step's left edge (into the page gutter) while its right edge
+        // stays beside the card. Only valid where a gutter actually
+        // exists — on a phone there is none, and this math put the panel
+        // fully off-screen (left: -424px on a 375px viewport). Below the
+        // breakpoint we clear these inline styles entirely and let the
+        // mobile CSS pin it as a bottom bar instead; inline styles would
+        // otherwise beat the media query.
+        const panel = document.getElementById('timerPanel');
+        const sessionOutput = document.getElementById('sessionOutput');
+        const sessionRect = sessionOutput.getBoundingClientRect();
+        const gap = 16;                       // space between panel and card
+        const outlineAllowance = 10;
+        const availableGutter = sessionRect.left - gap - outlineAllowance;
+
+        if (availableGutter >= TIMER_GUTTER_MIN_SIZE) {
+            // Gutter mode: a square panel beside the active step. Size is
+            // clamped to what the gutter can actually hold — matching the
+            // step's height unclamped meant a tall card (one with a tool
+            // embedded in it) produced a 711px square that hung ~417px off
+            // the left edge of a 1440px screen.
+            const stepRect = stepEl.getBoundingClientRect();
+            const stepRelTop = stepRect.top - sessionRect.top + sessionOutput.scrollTop;
+            const size = Math.min(stepEl.offsetHeight, availableGutter, TIMER_GUTTER_MAX_SIZE);
+            panel.classList.remove('docked');
+            document.body.classList.remove('timer-docked');
+            panel.style.top = stepRelTop + 'px';
+            panel.style.height = size + 'px';
+            panel.style.width = size + 'px';
+            panel.style.left = (-size - gap - outlineAllowance) + 'px';
+        } else {
+            // Not enough gutter (phones, narrow windows) — dock it as a
+            // bottom bar. Inline styles must be cleared or they'd beat the
+            // docked CSS.
+            panel.classList.add('docked');
+            document.body.classList.add('timer-docked');
+            panel.style.top = '';
+            panel.style.height = '';
+            panel.style.width = '';
+            panel.style.left = '';
+        }
+        syncTimerBarHeight();
     }
 
     function timerLoadStep(index) {
@@ -4983,10 +5079,11 @@
 
         // Log the previous step's time
         if (index > 0 && currentSession.steps[index - 1]) {
-            timerStepLog.push({
+            // By position, not push: Log may already have recorded this step.
+            timerStepLog[index - 1] = {
                 name: currentSession.steps[index - 1].tool || 'Practice',
                 seconds: timerStepElapsed
-            });
+            };
         }
         timerStepElapsed = 0;
 
@@ -5000,49 +5097,10 @@
         const stepEls = document.querySelectorAll('.tool-step');
         if (stepEls[index]) {
             stepEls[index].classList.add('timer-active');
+            // On a phone the last step's tool would sit on top of the step you just moved to.
+            if (window.innerWidth <= 900 && activeStepEl && activeStepEl !== stepEls[index]) closeToolPanel();
+            timerPlacePanel(index);
             stepEls[index].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-            // Position timer panel so it pops out slightly past the active
-            // step's left edge (into the page gutter) while its right edge
-            // stays beside the card. Only valid where a gutter actually
-            // exists — on a phone there is none, and this math put the panel
-            // fully off-screen (left: -424px on a 375px viewport). Below the
-            // breakpoint we clear these inline styles entirely and let the
-            // mobile CSS pin it as a bottom bar instead; inline styles would
-            // otherwise beat the media query.
-            const panel = document.getElementById('timerPanel');
-            const sessionOutput = document.getElementById('sessionOutput');
-            const sessionRect = sessionOutput.getBoundingClientRect();
-            const gap = 16;                       // space between panel and card
-            const outlineAllowance = 10;
-            const availableGutter = sessionRect.left - gap - outlineAllowance;
-
-            if (availableGutter >= TIMER_GUTTER_MIN_SIZE) {
-                // Gutter mode: a square panel beside the active step. Size is
-                // clamped to what the gutter can actually hold — matching the
-                // step's height unclamped meant a tall card (one with a tool
-                // embedded in it) produced a 711px square that hung ~417px off
-                // the left edge of a 1440px screen.
-                const stepRect = stepEls[index].getBoundingClientRect();
-                const stepRelTop = stepRect.top - sessionRect.top + sessionOutput.scrollTop;
-                const size = Math.min(stepEls[index].offsetHeight, availableGutter, TIMER_GUTTER_MAX_SIZE);
-                panel.classList.remove('docked');
-                document.body.classList.remove('timer-docked');
-                panel.style.top = stepRelTop + 'px';
-                panel.style.height = size + 'px';
-                panel.style.width = size + 'px';
-                panel.style.left = (-size - gap - outlineAllowance) + 'px';
-            } else {
-                // Not enough gutter (phones, narrow windows) — dock it as a
-                // bottom bar. Inline styles must be cleared or they'd beat the
-                // docked CSS.
-                panel.classList.add('docked');
-                document.body.classList.add('timer-docked');
-                panel.style.top = '';
-                panel.style.height = '';
-                panel.style.width = '';
-                panel.style.left = '';
-            }
         }
 
         const step = currentSession.steps[index];
@@ -5246,11 +5304,11 @@
         timerElapsedInterval = null;
 
         // Log the last step
-        if (currentSession && currentSession.steps[timerCurrentStep - 1]) {
-            timerStepLog.push({
-                name: currentSession.steps[timerCurrentStep - 1].tool || 'Practice',
+        if (currentSession && currentSession.steps[timerCurrentStep]) {
+            timerStepLog[timerCurrentStep] = {
+                name: currentSession.steps[timerCurrentStep].tool || 'Practice',
                 seconds: timerStepElapsed
-            });
+            };
         }
 
         document.getElementById('timerPanel').classList.remove('active');
