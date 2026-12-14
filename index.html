@@ -5893,6 +5893,11 @@
     // goals, skills and settings the rest of the app already uses (and sends
     // with every generate call); then the first session is built from them.
     // ══════════════════════════════════════════════════════════════════════
+    // The app is for guitar players for now, so setup doesn't ask. Set this to
+    // false to bring the instrument question back: every other instrument's
+    // choices are still here. Anyone whose profile already names another
+    // instrument still gets the question.
+    const OB_GUITAR_ONLY = true;
     const OB_QUESTIONS = [
         { key: 'background', title: 'What do you play?', sub: '' },
         { key: 'level', title: 'Where are you at?', sub: 'Your own call. Sessions are pitched to this.' },
@@ -6495,7 +6500,7 @@
         const genre = profile.genre || settings.genre;
         return {
             picks: {
-                instrument: p.instrument || profile.instrument || '',
+                instrument: p.instrument || profile.instrument || (OB_GUITAR_ONLY ? 'guitar' : ''),
                 styles: saved.picks ? list('styles') : OB_GENRE_LIST.includes(genre) ? [genre] : [],
                 level: saved.picks ? p.level || 0 : 0,
                 context: saved.picks ? p.context || '' : known(profile.context, OB_CONTEXTS),
@@ -6562,8 +6567,15 @@
         }).join('')}</div>`;
     }
 
+    function obAsksInstrument() {
+        return !OB_GUITAR_ONLY || ob.asksInstrument;
+    }
+
     function obBackgroundHtml() {
         const { instrument } = ob.picks;
+        const styles = `${obChips('styles', OB_GENRE_LIST.map(g => [g, g]))}
+                <div id="obSubstyles">${ob.picks.styles.map(s => obMoreHtml('styles', s)).join('')}</div>`;
+        if (!obAsksInstrument()) return `<div class="ob-group">${styles}</div>`;
         const more = !!instrument && !OB_INSTRUMENTS.some(i => i[0] === instrument);
         const rest = [...document.getElementById('instrumentSelect').options].filter(o => o.value && !OB_INSTRUMENTS.some(i => i[0] === o.value));
         return `<div class="ob-group"><div class="ob-label">Instrument</div>
@@ -6572,8 +6584,7 @@
                     <select id="obInstrument" aria-label="Instrument"><option value="">Choose your instrument</option>${rest.map(o => `<option value="${escapeHtml(o.value)}"${o.value === instrument ? ' selected' : ''}>${escapeHtml(o.textContent)}</option>`).join('')}</select>
                     <input type="text" id="obInstrumentOther" data-t="instrument" placeholder="Enter your instrument..." maxlength="100" aria-label="Your instrument" value="${escapeHtml(ob.text.instrument)}"${instrument === 'other' ? '' : ' hidden'}>
                 </div></div>
-            <div class="ob-group" id="obReveal"${instrument ? '' : ' hidden'}><div class="ob-label">Styles, main one first</div>${obChips('styles', OB_GENRE_LIST.map(g => [g, g]))}
-                <div id="obSubstyles">${ob.picks.styles.map(s => obMoreHtml('styles', s)).join('')}</div></div>`;
+            <div class="ob-group" id="obReveal"${instrument ? '' : ' hidden'}><div class="ob-label">Styles, main one first</div>${styles}</div>`;
     }
 
     function obLevelHtml() {
@@ -6607,7 +6618,7 @@
 
     function obIsBlank(q) {
         const { picks, text } = ob;
-        if (q.key === 'background') return false;
+        if (q.key === 'background') return !obAsksInstrument() && !picks.styles.length;
         if (q.key === 'level') return !picks.level && !picks.context && !picks.years;
         if (q.key === 'time') return !picks.time;
         return !picks[q.key].length && !text[q.key].trim();
@@ -6629,11 +6640,11 @@
                 <li><b>Each step is one clear challenge.</b><span>Timed, so you always know what you're working on and for how long.</span></li>
                 <li><b>The tools are right there.</b><span>Drone, metronome and changes open inside the step.</span></li>
             </ol></div>
-            <p class="ob-note ob-lead">Seven quick questions, mostly taps, and your first session is ready.</p>`;
+            <p class="ob-note ob-lead">${OB_GUITAR_ONLY ? 'Made for guitar players. ' : ''}Seven quick questions, mostly taps, and your first session is ready.</p>`;
         } else if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
-            title = q.title;
-            sub = ['strengths', 'trouble', 'goals'].includes(q.key) ? obPickedFor() + ' ' + q.sub : q.sub;
+            title = q.key === 'background' && !obAsksInstrument() ? 'What style do you play?' : q.title;
+            sub = q.key === 'background' && !obAsksInstrument() ? 'Pick as many as you like, main one first.' : ['strengths', 'trouble', 'goals'].includes(q.key) ? obPickedFor() + ' ' + q.sub : q.sub;
             body = obQuestionHtml(q);
         } else {
             kicker = 'Here’s what we heard';
@@ -6768,6 +6779,7 @@
 
     function openOnboarding() {
         ob = obLoadState();
+        ob.asksInstrument = ob.picks.instrument !== 'guitar';
         // Returning players (Retake setup) skip the welcome.
         obStep = localStorage.getItem('practiceLabOnboarded') ? 1 : 0;
         obRender();
