@@ -1277,13 +1277,34 @@
 
         .loading { display: none; text-align: center; padding: 3rem; border: 2px solid var(--border); }
         .loading.active { display: block; }
-        .loading-text { font-style: italic; color: var(--ink-muted); font-size: 0.9rem; }
-        .loading-dots::after { content: ''; animation: dots 1.5s infinite; }
+        .loading-text { font-style: italic; color: var(--ink-light); font-size: 1rem; margin-top: 1rem; }
 
-        @keyframes dots {
-            0%, 20%  { content: '.'; }
-            40%      { content: '..'; }
-            60%, 100%{ content: '...'; }
+        /* Loading metronome. Everything is timed off one beat and starts when
+           the box is shown, so the arm, clicks and dots stay together. */
+        .loading { --beat: 0.75s; }
+        .metro { display: block; width: 180px; height: auto; margin: 0 auto; overflow: visible; }
+        .metro-case { fill: none; stroke: var(--ink); stroke-width: 3; }
+        .metro-arm { transform-box: view-box; transform-origin: 80px 108px; animation: metroSwing var(--beat) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+        .metro-arm line { stroke: var(--amber); stroke-width: 3.5; }
+        .metro-arm path { fill: var(--amber); }
+        .metro-click { stroke: var(--amber); stroke-width: 3; opacity: 0; animation: metroClick calc(var(--beat) * 2) linear infinite; }
+        .metro-click.left { animation-delay: var(--beat); }
+        .metro-beats circle { fill: var(--border); animation: metroBeat calc(var(--beat) * 4) step-end infinite; }
+        .metro-beats circle:nth-child(2) { animation-delay: var(--beat); }
+        .metro-beats circle:nth-child(3) { animation-delay: calc(var(--beat) * 2); }
+        .metro-beats circle:nth-child(4) { animation-delay: calc(var(--beat) * 3); }
+        /* No width, so the words stay centred and don't shift as dots come and go. */
+        .loading-dots { display: inline-block; width: 0; white-space: nowrap; }
+        .loading-dots span:nth-child(2) { animation: dotTwo calc(var(--beat) * 3) step-end infinite; }
+        .loading-dots span:nth-child(3) { animation: dotThree calc(var(--beat) * 3) step-end infinite; }
+
+        @keyframes metroSwing { from { transform: rotate(25deg); } to { transform: rotate(-25deg); } }
+        @keyframes metroClick { 0% { opacity: 1; } 21%, 100% { opacity: 0; } }
+        @keyframes metroBeat { 0% { fill: var(--amber); } 25%, 100% { fill: var(--border); } }
+        @keyframes dotTwo { 0% { opacity: 0; } 33.33%, 100% { opacity: 1; } }
+        @keyframes dotThree { 0% { opacity: 0; } 66.66%, 100% { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            .metro-arm, .metro-click { animation: none; }
         }
 
         .error-msg { display: none; padding: 1rem 1.5rem; border: 1px solid var(--red); color: var(--red); font-size: 0.85rem; font-style: italic; margin-top: 1rem; }
@@ -2192,8 +2213,15 @@
 
     <div class="error-msg" id="errorMsg"></div>
 
-    <div class="loading" id="loading">
-        <p class="loading-text">Building your session<span class="loading-dots"></span></p>
+    <div class="loading" id="loading" role="status">
+        <svg class="metro" viewBox="0 0 160 136" aria-hidden="true">
+            <path class="metro-case" d="M62 10H98L124 134H36ZM41.5 108H118.5"/>
+            <path class="metro-click right" d="M126.3 19.2L133.9 12.7M128.6 23.2L138.1 20.3M129.0 27.8L138.9 29.0"/>
+            <path class="metro-click left" d="M33.7 19.2L26.1 12.7M31.4 23.2L21.9 20.3M31.0 27.8L21.1 29.0"/>
+            <g class="metro-arm"><line x1="80" y1="108" x2="80" y2="14"/><path d="M70 38H90L86 56H74Z"/></g>
+            <g class="metro-beats"><circle cx="56" cy="121" r="3.6"/><circle cx="72" cy="121" r="3.6"/><circle cx="88" cy="121" r="3.6"/><circle cx="104" cy="121" r="3.6"/></g>
+        </svg>
+        <p class="loading-text">Writing your practice session<span class="loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
     </div>
 
     <div class="session-output" id="sessionOutput">
@@ -2929,6 +2957,7 @@
         output.classList.remove('active');
         errorMsg.classList.remove('active');
         loading.classList.add('active');
+        loading.scrollIntoView({ block: 'center', behavior: 'smooth' }); // it opens below the button, off screen on most displays
         if (btn) btn.disabled = true;
         if (oneThingBtn) oneThingBtn.disabled = true;
 
