@@ -5443,6 +5443,14 @@
     let ideaCurrentAudio = null;
     let ideaCurrentPlayingId = null;
 
+    // iPhones mute a web page's sound when the silent switch is on, unless the page
+    // says it plays audio on purpose. This covers the tools in our iframes too.
+    // Needs iOS 17; other browsers don't have it and don't need it.
+    function setAudioSession(type) {
+        try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {}
+    }
+    setAudioSession('playback');
+
     async function ideaStartRecording() {
         const errEl = document.getElementById('ideaRecordError');
         if (errEl) errEl.style.display = 'none';
@@ -5452,9 +5460,11 @@
             return;
         }
 
+        setAudioSession('play-and-record'); // 'playback' would block the microphone
         try {
             ideaRecordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch (e) {
+            setAudioSession('playback');
             if (errEl) {
                 errEl.textContent = "Couldn't access your microphone. Check your browser's site permissions and try again.";
                 errEl.style.display = 'block';
@@ -5472,12 +5482,14 @@
         } catch (e) {
             if (errEl) { errEl.textContent = 'Recording is not supported in this browser.'; errEl.style.display = 'block'; }
             ideaRecordStream.getTracks().forEach(t => t.stop());
+            setAudioSession('playback');
             return;
         }
 
         ideaMediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) ideaRecordedChunks.push(e.data); };
         ideaMediaRecorder.onstop = () => {
             ideaRecordStream.getTracks().forEach(t => t.stop());
+            setAudioSession('playback');
             const blob = new Blob(ideaRecordedChunks, { type: ideaMediaRecorder.mimeType || 'audio/webm' });
             ideaPendingBlob = blob;
             ideaPendingDuration = ideaRecordSeconds;
