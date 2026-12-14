@@ -4894,8 +4894,8 @@
     }
 
     // Three buttons over the internal 5-level scale — see the form-row comment
-    // above. Values other than 1/3/5 (loaded from an old saved default) snap to
-    // the nearest button, rounding up on the two exact ties.
+    // above. Levels 2 and 4 (from setup, or an old saved default) light up the
+    // nearest button, rounding up on the two exact ties.
     function nearestDifficultyBucket(value) {
         const v = parseInt(value);
         if (v <= 1) return 1;
@@ -4904,7 +4904,9 @@
     }
     function setDifficultyButton(value) {
         const bucket = nearestDifficultyBucket(value);
-        document.getElementById('difficultySlider').value = bucket;
+        // Keep the exact level: setup can land on Developing or Advanced, and
+        // rounding a newer player up to Fluent wrote sessions that were too hard.
+        document.getElementById('difficultySlider').value = Math.max(1, Math.min(5, parseInt(value) || 3));
         document.querySelectorAll('.difficulty-btn').forEach(b => {
             b.classList.toggle('active', parseInt(b.dataset.value) === bucket);
         });
@@ -5914,6 +5916,17 @@
         } catch (e) { console.error('readIntake error:', e); }
         // The player may have gone back and changed something while this ran.
         if (JSON.stringify(ob.answers) !== key) return;
+        if (parsed) {
+            // The same skill can come back under two categories; keep the first.
+            const seen = new Set();
+            parsed.skills.forEach(cat => {
+                cat.items = cat.items.filter(it => {
+                    const name = it.name.trim().toLowerCase();
+                    return !seen.has(name) && seen.add(name);
+                });
+            });
+            parsed.skills = parsed.skills.filter(cat => cat.items.length);
+        }
         ob.parsed = parsed || obFallbackRead(answers);
         ob.parsedFor = key;
         ob.parsing = false;
@@ -6001,6 +6014,7 @@
         if (answer) {
             answer.addEventListener('input', () => {
                 ob.answers[q.key] = answer.value;
+                localStorage.setItem('practiceLabSetupAnswers', JSON.stringify(ob.answers)); // a phone can reload the page mid-question
                 if (q.key !== 'background') next.textContent = answer.value.trim() ? 'Next →' : 'Skip →';
                 document.getElementById('obHint').textContent = '';
             });
