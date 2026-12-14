@@ -2205,6 +2205,18 @@
         @media (hover: hover) { .ob-chip:hover { border-color: var(--ink); } }
         .ob-chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
         .ob-chip:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        .ob-rows { display: grid; gap: 0.4rem; }
+        .ob-rows .ob-chip { display: block; width: 100%; }
+        .ob-level b { display: block; font-weight: 600; }
+        .ob-level span { font-size: 0.85rem; color: var(--ink-muted); }
+        .ob-level.active span { color: var(--paper-dark); }
+        .ob-more { border-left: 3px solid var(--amber); padding: 0.1rem 0 0.1rem 0.9rem; margin: 0.6rem 0 0.75rem; animation: ob-open 0.2s ease; }
+        .ob-more .ob-chip { display: inline-block; width: auto; font-size: 0.88rem; padding: 0.5rem 0.75rem; }
+        .ob-more .ob-chip.active { background: var(--amber); border-color: var(--amber); color: #fff; }
+        .ob-ask { font-size: 0.85rem; font-weight: 600; color: var(--ink-light); margin-bottom: 0.45rem; }
+        @keyframes ob-open { from { opacity: 0; transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { .ob-more { animation: none; } }
+        .ob-group[hidden], #obReveal[hidden] { display: none; }
         #obMore { margin-top: 0.75rem; }
         #obMore input { margin-top: 0.5rem; }
         #obMore[hidden], #obMore input[hidden] { display: none; }
@@ -5883,76 +5895,94 @@
     // ══════════════════════════════════════════════════════════════════════
     const OB_QUESTIONS = [
         { key: 'background', title: 'What do you play?', sub: '' },
+        { key: 'level', title: 'Where are you at?', sub: 'Your own call. Sessions are pitched to this.' },
         { key: 'strengths', title: 'What are your strengths?', sub: 'Tap any that fit.', label: 'Anything else?', placeholder: 'e.g. I can comp through most standards', max: 280 },
-        { key: 'trouble', title: 'What’s giving you trouble?', sub: 'Pick up to 3.', limit: 3, label: 'Tell us more', placeholder: 'e.g. My fingerpicking falls apart when I sing. The more specific, the better.', max: 400 },
-        { key: 'goals', title: 'What do you want to be able to do?', sub: 'Pick up to 3.', limit: 3, label: 'Or say it your way', placeholder: 'e.g. Play a convincing solo on Cherokee', max: 400 },
+        { key: 'trouble', title: 'What’s giving you trouble?', sub: 'Pick up to 3.', limit: 3, label: 'Tell us more', placeholder: 'e.g. My fingerpicking falls apart when I sing', max: 300 },
+        { key: 'goals', title: 'What do you want to be able to do?', sub: 'Pick up to 3.', limit: 3, label: 'Or say it your way', placeholder: 'e.g. Play a convincing solo on Cherokee', max: 300 },
         { key: 'influences', title: 'Who do you want to sound like?', sub: 'Tap any you love.', label: 'Anyone else?', placeholder: 'Players, records, bands', max: 120 },
         { key: 'time', title: 'How much time do you usually have?', sub: 'On a normal practice day.' }
     ];
     const OB_LAST_QUESTION = OB_QUESTIONS.length; // step 0 is the welcome, the step after the last question is the summary
     const OB_DIFFICULTY_NUM = { Foundational: 1, Developing: 2, Fluent: 3, Advanced: 4, Expert: 5 };
-    const OB_LEVEL_NAME = { 1: 'Just Starting', 3: 'Building', 5: 'Expert' };
+    const OB_LEVELS = [
+        [1, 'Just starting', 'Learning the basics'],
+        [2, 'Finding my feet', 'I can play some songs, with gaps'],
+        [3, 'Comfortable', 'I can hold my own in my style'],
+        [4, 'Advanced', 'I can handle most of what comes up'],
+        [5, 'Expert', 'I’m after the next challenge']
+    ];
     const OB_GENRE_LIST = ['Jazz', 'Blues', 'Rock', 'Classical', 'Latin', 'Gospel', 'Folk', 'R&B', 'Other'];
     const OB_INSTRUMENTS = [['guitar', 'Guitar'], ['bass guitar', 'Bass'], ['piano', 'Piano'], ['drums', 'Drums'], ['voice', 'Voice'], ['alto saxophone', 'Alto Sax'], ['tenor saxophone', 'Tenor Sax'], ['trumpet', 'Trumpet'], ['violin', 'Violin']];
-    // Values match the Profile page's selects so either can edit the other's answers.
+    // Years and contexts match the Profile page's selects so either can edit the other's answers.
     const OB_YEARS = [['less than 2 years', 'Under 2'], ['2–5 years', '2–5'], ['5–10 years', '5–10'], ['10–20 years', '10–20'], ['20+ years', '20+']];
+    const OB_CONTEXTS = [['hobbyist', 'Hobbyist'], ['serious student', 'Student'], ['gigging musician', 'Gigging musician'], ['professional performer', 'Full-time musician'], ['music educator', 'Teacher']];
     const OB_TIMES = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '90 min'], [120, '2 hours']];
+    const OB_SUBSTYLES = {
+        Jazz: ['Swing', 'Bebop', 'Modal', 'Fusion', 'Gypsy jazz'],
+        Blues: ['Delta', 'Chicago', 'Texas', 'Blues rock'],
+        Rock: ['Classic rock', 'Metal', 'Punk', 'Indie', 'Prog'],
+        Classical: ['Baroque', 'Classical era', 'Romantic', 'Modern'],
+        Latin: ['Bossa nova', 'Samba', 'Afro-Cuban', 'Flamenco', 'Tango'],
+        Gospel: ['Traditional', 'Contemporary', 'Worship'],
+        Folk: ['Singer-songwriter', 'Bluegrass', 'Celtic', 'Fingerstyle', 'Old-time'],
+        'R&B': ['Soul', 'Funk', 'Neo-soul', 'Motown']
+    };
 
     // ── Choices ──────────────────────────────────────────────────────────
-    // S = strengths, T = trouble, G = goals. Years playing picks the tier
-    // (1: under 2, 2: 2–10, 3: 10+); the style adds its own items to the core.
-    // The upper tiers keep an easy strength or two, so someone who has played
-    // a long time without much practice still finds themselves in the list.
+    // S = strengths, T = trouble, G = goals, in three tiers. The same position
+    // in each tier covers the same kind of thing (time, speed, reading...), so
+    // the in-between levels can take every other item from two tiers without
+    // asking the same thing twice. Keep that order when editing.
     const OB_GUITAR = {
         1: { S: ['Open chords', 'Switching chords in time', 'Steady strumming', 'Picking single notes cleanly', 'Reading tab'],
-             T: ['Barre chords buzz', 'Chord changes are slow', 'My hand gets tired', 'I lose the beat', 'I don’t know the notes on the neck'],
+             T: ['I lose the beat', 'Chord changes are slow', 'Barre chords buzz', 'My hand gets tired', 'I don’t know the notes on the neck'],
              G: ['Play songs start to finish', 'Change chords without stopping', 'Learn the notes on the neck', 'Practice a little every day'] },
         2: { S: ['Open chords', 'Barre chords', 'Major scale across the neck', 'Seventh chords', 'Playing with a metronome', 'Reading chord charts'],
              T: ['My time drifts', 'I get stuck in one position', 'Fast passages get sloppy', 'I play the same licks', 'I don’t know what notes I’m playing'],
-             G: ['Know the whole fretboard', 'Lock in my time', 'Play faster and cleaner', 'Learn songs by ear'] },
-        3: { S: ['Open and barre chords', 'Steady time at any tempo', 'Scales in any position', 'Chord voicings all over the neck', 'Learning by ear', 'Reading charts on sight'],
-             T: ['My time drifts', 'My lines sound like patterns', 'Fast tempos fall apart', 'Sight-reading', 'I only practice what I know'],
+             G: ['Know the whole fretboard', 'Lock in my time', 'Learn songs by ear', 'Play faster and cleaner'] },
+        3: { S: ['Chord voicings all over the neck', 'Barre chords', 'Scales in any position', 'Steady time at any tempo', 'Learning by ear', 'Reading charts on sight'],
+             T: ['My time drifts', 'Sight-reading', 'Fast tempos fall apart', 'My lines sound like patterns', 'I only practice what I know'],
              G: ['Find my own voice', 'Own fast tempos', 'Learn new material faster', 'Play any song in any key'] }
     };
     const OB_GUITAR_STYLE = {
         jazz: {
-            1: { S: ['Swing feel', 'The 12-bar blues form', 'A few seventh chords'], T: ['I get lost in the form', 'I don’t know what to play in a solo', 'Jazz chords feel awkward'], G: ['Learn my first standard', 'Comp through a blues', 'Improvise over a simple tune'] },
-            2: { S: ['Comping with shell voicings', 'Arpeggios over ii-V-Is', 'A handful of standards'], T: ['I run out of ideas on ii-V-Is', 'My comping sounds stiff', 'I lose the form while soloing'], G: ['Solo through the changes', 'Learn more standards', 'Comp behind a soloist'] },
-            3: { S: ['Outlining changes in a solo', 'Drop-2 voicings', 'Transcribing solos'], T: ['Altered dominants', 'Minor ii-V-Is', 'Keeping a solo interesting'], G: ['Solo on fast tunes', 'Play tunes in all 12 keys', 'Play chord melody'] } },
+            1: { S: ['Swing feel', 'The 12-bar blues form', 'Simple melodies by ear'], T: ['I get lost in the form', 'I don’t know what to play in a solo', 'Jazz chords feel awkward'], G: ['Learn my first standard', 'Comp through a blues', 'Improvise over a simple tune'] },
+            2: { S: ['Comping with shell voicings', 'Arpeggios over ii-V-Is', 'A handful of standards'], T: ['I lose the form while soloing', 'I run out of ideas on ii-V-Is', 'My comping sounds stiff'], G: ['Learn more standards', 'Comp behind a soloist', 'Solo through the changes'] },
+            3: { S: ['Outlining changes in a solo', 'Transcribing solos', 'Drop-2 voicings'], T: ['Keeping a solo interesting', 'Minor ii-V-Is', 'Altered dominants'], G: ['Play tunes in all 12 keys', 'Play chord melody', 'Solo on fast tunes'] } },
         bluesRock: {
-            1: { S: ['Power chords', 'Simple riffs', 'The 12-bar blues form'], T: ['Bends sound out of tune', 'Riffs fall apart at full speed', 'Unwanted string noise'], G: ['Play my favorite riffs', 'Play my first solo', 'Jam with friends'] },
-            2: { S: ['Bends in tune', 'Pentatonic soloing', 'Palm muting'], T: ['My solos sound like scales', 'My vibrato is uneven', 'Switching between rhythm and lead'], G: ['Improvise a solo that says something', 'Learn a classic solo note for note', 'Play with a band'] },
-            3: { S: ['Phrasing like a singer', 'Mixing major and minor pentatonic', 'Learning solos by ear'], T: ['Getting past pentatonic', 'Outlining the chords in a solo', 'Dynamics and touch'], G: ['Solo over any progression', 'Develop a signature sound', 'Record my own music'] } },
+            1: { S: ['Power chords', 'Simple riffs', 'The 12-bar blues form'], T: ['Unwanted string noise', 'Riffs fall apart at full speed', 'Bends sound out of tune'], G: ['Play my favorite riffs', 'Play my first solo', 'Jam with friends'] },
+            2: { S: ['Palm muting', 'Pentatonic soloing', 'Bends in tune'], T: ['Switching between rhythm and lead', 'My solos sound like scales', 'My vibrato is uneven'], G: ['Learn a classic solo note for note', 'Improvise a solo that says something', 'Play with a band'] },
+            3: { S: ['Phrasing like a singer', 'Mixing major and minor pentatonic', 'Learning solos by ear'], T: ['Outlining the chords in a solo', 'Getting past pentatonic', 'Dynamics and touch'], G: ['Solo over any progression', 'Develop a signature sound', 'Record my own music'] } },
         folk: {
             1: { S: ['Strumming while singing', 'Using a capo', 'A basic fingerpicking pattern'], T: ['Singing and playing together', 'Fingerpicking is uneven', 'Finding the right key for my voice'], G: ['Accompany my own singing', 'Fingerpick a whole song', 'Play an open mic'] },
-            2: { S: ['Travis picking', 'Accompanying a singer', 'Alternate tunings'], T: ['Keeping my thumb steady', 'Making the melody stand out', 'All my songs sound alike'], G: ['Arrange a song for solo guitar', 'Write better guitar parts', 'Play fiddle tunes up to speed'] },
-            3: { S: ['Independent bass and melody', 'Solo guitar arrangements', 'Flatpicking fiddle tunes'], T: ['Improvising in open tunings', 'Playing fast without tension', 'Fresh ideas for arrangements'], G: ['Record my own arrangements', 'Improvise within a fingerstyle piece', 'Play a full solo set'] } },
+            2: { S: ['Accompanying a singer', 'Alternate tunings', 'Travis picking'], T: ['All my songs sound alike', 'Keeping my thumb steady', 'Making the melody stand out'], G: ['Write better guitar parts', 'Arrange a song for solo guitar', 'Play fiddle tunes up to speed'] },
+            3: { S: ['Solo guitar arrangements', 'Flatpicking fiddle tunes', 'Independent bass and melody'], T: ['Fresh ideas for arrangements', 'Playing fast without tension', 'Improvising in open tunings'], G: ['Record my own arrangements', 'Improvise within a fingerstyle piece', 'Play a full solo set'] } },
         other: {
-            1: { S: ['Feeling the groove', 'Learning melodies by ear', 'A pentatonic scale'], T: ['Syncopated rhythms', 'I don’t know what to play in a solo'], G: ['Play along with records', 'Improvise a little', 'Play with other people'] },
-            2: { S: ['Syncopated rhythm parts', 'Pentatonic soloing', 'Ninths and other extensions'], T: ['Locking in with the groove', 'Smooth chord movement', 'Soloing over changes'], G: ['Groove with a band', 'Build richer chords', 'Solo with confidence'] },
-            3: { S: ['Locking in with a rhythm section', 'Rich chord voicings', 'Improvising over changes'], T: ['Making simple parts feel good', 'Unfamiliar keys', 'Reharmonizing'], G: ['Play any gig that comes up', 'Reharmonize songs', 'Record my own music'] } }
+            1: { S: ['Feeling the groove', 'A pentatonic scale', 'Learning melodies by ear'], T: ['Syncopated rhythms', 'I don’t know what to play in a solo'], G: ['Play along with records', 'Improvise a little', 'Play with other people'] },
+            2: { S: ['Syncopated rhythm parts', 'Pentatonic soloing', 'Ninths and other extensions'], T: ['Locking in with the groove', 'Soloing over changes', 'Smooth chord movement'], G: ['Groove with a band', 'Solo with confidence', 'Build richer chords'] },
+            3: { S: ['Locking in with a rhythm section', 'Improvising over changes', 'Rich chord voicings'], T: ['Making simple parts feel good', 'Unfamiliar keys', 'Reharmonizing'], G: ['Play any gig that comes up', 'Record my own music', 'Reharmonize songs'] } }
     };
     // Classical guitar replaces the core: the lists above don't fit it.
     const OB_CLASSICAL_GUITAR = {
         1: { S: ['Free stroke', 'Rest stroke', 'Simple arpeggio patterns', 'Reading in first position', 'Good posture'],
-             T: ['My tone is uneven', 'Reading is slow', 'My left hand tenses up', 'Notes buzz', 'I lose the beat'],
+             T: ['I lose the beat', 'Reading is slow', 'My tone is uneven', 'My left hand tenses up', 'Notes buzz'],
              G: ['Play my first pieces start to finish', 'Read music comfortably', 'Get a warm, even tone', 'Memorize a short piece'] },
-        2: { S: ['p-i-m-a arpeggios', 'Barre chords', 'Slurs', 'Two-octave scales', 'Reading up to fifth position', 'Memorizing pieces'],
-             T: ['Shifts aren’t clean', 'Fast scales get uneven', 'Bringing out the melody', 'Sight-reading', 'Nerves when I perform'],
-             G: ['Learn a harder piece', 'Play fast passages evenly', 'Sight-read new pieces', 'Perform for people'] },
-        3: { S: ['Barre chords', 'Tremolo', 'Voicing a melody over accompaniment', 'Reading in high positions', 'Performing from memory', 'Wide dynamic range'],
-             T: ['Uneven tremolo', 'Fast scale passages', 'Long stretches and barres', 'Keeping voices independent', 'Memory slips on stage'],
-             G: ['Perform a full recital program', 'Take on harder repertoire', 'Prepare for an audition or competition', 'Shape a more personal interpretation'] }
+        2: { S: ['Two-octave scales', 'Barre chords', 'p-i-m-a arpeggios', 'Reading up to fifth position', 'Slurs', 'Memorizing pieces'],
+             T: ['Fast scales get uneven', 'Sight-reading', 'Bringing out the melody', 'Shifts aren’t clean', 'Nerves when I perform'],
+             G: ['Learn a harder piece', 'Perform for people', 'Sight-read new pieces', 'Play fast passages evenly'] },
+        3: { S: ['Tremolo', 'Barre chords', 'Voicing a melody over accompaniment', 'Reading in high positions', 'Wide dynamic range', 'Performing from memory'],
+             T: ['Fast scale passages', 'Uneven tremolo', 'Keeping voices independent', 'Long stretches and barres', 'Memory slips on stage'],
+             G: ['Take on harder repertoire', 'Perform a full recital program', 'Shape a more personal interpretation', 'Prepare for an audition'] }
     };
     const OB_DRUMS = {
         1: { S: ['A basic rock beat', 'Single and double strokes', 'Counting out loud', 'Playing along with songs'],
-             T: ['My hands and feet don’t line up', 'I speed up during fills', 'One hand is weaker', 'Reading rhythms'],
-             G: ['Play full songs with a band', 'Keep steady time', 'Learn a few solid fills', 'Practice a little every day'] },
-        2: { S: ['Basic beats and fills', 'Grooves in several styles', 'Paradiddles and other rudiments', 'Ghost notes', 'Playing to a click', 'Reading drum charts'],
-             T: ['My time drifts', 'Limb independence', 'My fills all sound the same', 'Playing quietly with energy', 'Fast tempos'],
+             T: ['I speed up during fills', 'My hands and feet don’t line up', 'One hand is weaker', 'Reading rhythms'],
+             G: ['Keep steady time', 'Play full songs with a band', 'Learn a few solid fills', 'Practice a little every day'] },
+        2: { S: ['Basic beats and fills', 'Paradiddles and other rudiments', 'Playing to a click', 'Grooves in several styles', 'Ghost notes', 'Reading drum charts'],
+             T: ['My time drifts', 'Limb independence', 'Fast tempos', 'My fills all sound the same', 'Playing quietly with energy'],
              G: ['Lock in with a bass player', 'Play more styles', 'Build faster hands', 'Read charts on a gig'] },
-        3: { S: ['Solid time in any style', 'Independence at any tempo', 'Odd meters', 'Brushes', 'Soloing over a form', 'Shaping a band’s dynamics'],
-             T: ['My time drifts', 'Very fast or very slow tempos', 'My solos feel like licks', 'Polyrhythms', 'Subtle dynamics'],
+        3: { S: ['Solid time in any style', 'Independence at any tempo', 'Soloing over a form', 'Odd meters', 'Brushes', 'Shaping a band’s dynamics'],
+             T: ['My time drifts', 'Polyrhythms', 'Very fast or very slow tempos', 'My solos feel like licks', 'Subtle dynamics'],
              G: ['Find my own voice', 'Solo more musically', 'Play any gig that comes up', 'Get comfortable with polyrhythms'] }
     };
     const OB_DRUMS_STYLE = {
@@ -5962,24 +5992,163 @@
             3: { S: ['Comping on snare and kick'], T: ['Brushes on ballads'], G: ['Swing hard at fast tempos'] } }
     };
     const OB_GENERAL = {
-        1: { S: ['A clear, steady tone', 'A few easy songs', 'Basic scales', 'Reading simple music', 'Keeping a steady beat'],
-             T: ['My tone isn’t consistent', 'Reading is slow', 'I lose the beat', 'I tense up when I play', 'I don’t know what to practice'],
+        1: { S: ['A clear, steady tone', 'Basic scales', 'A few easy songs', 'Reading simple music', 'Keeping a steady beat'],
+             T: ['I lose the beat', 'Reading is slow', 'My tone isn’t consistent', 'I tense up when I play', 'I don’t know what to practice'],
              G: ['Play songs start to finish', 'Read music comfortably', 'Get a better tone', 'Practice a little every day'] },
-        2: { S: ['A clear, steady tone', 'Major scales in most keys', 'Basic arpeggios', 'Playing with a metronome', 'Reading music', 'Learning songs by ear'],
-             T: ['My time drifts', 'Fast passages get sloppy', 'Some keys are much harder', 'Sight-reading', 'I play the same things every time'],
-             G: ['Play in all 12 keys', 'Lock in my time', 'Play faster and cleaner', 'Learn songs by ear'] },
-        3: { S: ['Basic scales and arpeggios', 'Steady time at any tempo', 'Playing in every key', 'Sight-reading', 'Learning by ear', 'Dynamics and tone control'],
-             T: ['My time drifts', 'My lines sound like patterns', 'Fast tempos fall apart', 'Endurance', 'I only practice what I know'],
-             G: ['Find my own voice', 'Own fast tempos', 'Learn new material faster', 'Stay sharp on a busy schedule'] }
+        2: { S: ['A clear, steady tone', 'Major scales in most keys', 'Learning songs by ear', 'Reading music', 'Playing with a metronome', 'Basic arpeggios'],
+             T: ['My time drifts', 'Some keys are much harder', 'Fast passages get sloppy', 'I play the same things every time', 'Sight-reading'],
+             G: ['Lock in my time', 'Play in all 12 keys', 'Learn songs by ear', 'Play faster and cleaner'] },
+        3: { S: ['Dynamics and tone control', 'Playing in every key', 'Learning by ear', 'Sight-reading', 'Steady time at any tempo'],
+             T: ['My time drifts', 'Endurance', 'Fast tempos fall apart', 'My lines sound like patterns', 'I only practice what I know'],
+             G: ['Find my own voice', 'Own fast tempos', 'Learn new material faster', 'Play any gig that comes up'] }
     };
-    const OB_GENERAL_JAZZ = { S: ['Improvising over changes', 'Standards by memory', 'Transcribing solos'], T: ['ii-V-Is in every key', 'Altered dominants', 'I lose the form while soloing'], G: ['Solo through the changes', 'Learn more standards', 'Solo on fast tunes'] };
-    const OB_GENERAL_CLASSICAL = { S: ['Memorizing pieces', 'Phrasing', 'Performing for people'], T: ['Fast passages are uneven', 'Nerves when I perform', 'Memory slips'], G: ['Take on harder repertoire', 'Perform a recital', 'Prepare for an audition'] };
-    const OB_GENERAL_OTHER = { S: ['Locking in with a band', 'Improvising', 'Learning parts by ear'], T: ['My solos sound like scales', 'Locking in with the groove', 'Soloing over changes'], G: ['Solo with confidence', 'Play with a band', 'Record my own music'] };
+    const OB_GENERAL_JAZZ = { S: ['Improvising over changes', 'Standards by memory', 'Transcribing solos'], T: ['I lose the form while soloing', 'ii-V-Is in every key', 'Altered dominants'], G: ['Learn more standards', 'Solo through the changes', 'Solo on fast tunes'] };
+    const OB_GENERAL_CLASSICAL = { S: ['Phrasing', 'Memorizing pieces', 'Performing for people'], T: ['Fast passages are uneven', 'Memory slips', 'Nerves when I perform'], G: ['Take on harder repertoire', 'Perform a recital', 'Prepare for an audition'] };
+    const OB_GENERAL_OTHER = { S: ['Locking in with a band', 'Improvising', 'Learning parts by ear'], T: ['Locking in with the groove', 'My solos sound like scales', 'Soloing over changes'], G: ['Play with a band', 'Solo with confidence', 'Record my own music'] };
     const OB_GENERAL_STYLE = {
         jazz: { 1: { S: ['Swing feel', 'The 12-bar blues form'], T: ['I get lost in the form', 'I don’t know what to play in a solo'], G: ['Learn my first standard', 'Improvise over a blues'] }, 2: OB_GENERAL_JAZZ, 3: OB_GENERAL_JAZZ },
         classical: { 1: { S: ['Counting rhythms'], T: ['Tricky rhythms', 'Playing evenly'], G: ['Play my first pieces start to finish', 'Memorize a short piece'] }, 2: OB_GENERAL_CLASSICAL, 3: OB_GENERAL_CLASSICAL },
         other: { 1: { S: ['Playing along with records', 'Learning melodies by ear'], T: ['Syncopated rhythms', 'I don’t know what to play in a solo'], G: ['Play with other people', 'Improvise a little'] }, 2: OB_GENERAL_OTHER, 3: OB_GENERAL_OTHER }
     };
+    // How they play adds one trouble spot and one goal of its own.
+    const OB_CONTEXT_PICKS = {
+        'hobbyist': { T: ['Finding time to practice'], G: ['Play the songs I love'] },
+        'serious student': { T: ['Nerves when I perform'], G: ['Prepare for an audition'] },
+        'gigging musician': { T: ['Learning tunes quickly'], G: ['Read anything on the gig'] },
+        'professional performer': { T: ['Staying sharp on a busy schedule'], G: ['Play any gig that comes up'] },
+        'music educator': { T: ['Keeping my own playing growing'], G: ['Have better material for my students'] }
+    };
+    // Marking a strength takes these off the trouble list.
+    const OB_SETTLES = {
+        'Switching chords in time': ['Chord changes are slow'], 'Steady strumming': ['I lose the beat'], 'Barre chords': ['Barre chords buzz'],
+        'Major scale across the neck': ['I get stuck in one position'], 'Scales in any position': ['I get stuck in one position'],
+        'Steady time at any tempo': ['My time drifts', 'Fast tempos fall apart'], 'Reading charts on sight': ['Sight-reading'], 'Bends in tune': ['Bends sound out of tune'],
+        'Reading in first position': ['Reading is slow'], 'Memorizing pieces': ['Memory slips', 'Memory slips on stage'], 'Tremolo': ['Uneven tremolo'], 'Performing from memory': ['Memory slips on stage'],
+        'Single and double strokes': ['One hand is weaker'], 'Solid time in any style': ['My time drifts'], 'Independence at any tempo': ['Limb independence'],
+        'A clear, steady tone': ['My tone isn’t consistent'], 'Reading simple music': ['Reading is slow'], 'Keeping a steady beat': ['I lose the beat'], 'Playing in every key': ['Some keys are much harder', 'Unfamiliar keys'],
+        'Sight-reading': ['Sight-reading'], 'Performing for people': ['Nerves when I perform'], 'Counting rhythms': ['Tricky rhythms'],
+        'Locking in with a rhythm section': ['Locking in with the groove'], 'Locking in with a band': ['Locking in with the groove'], 'Improvising over changes': ['Soloing over changes'], 'Learning by ear': []
+    };
+    // Follow-ups that open under a trouble spot: [question, choices, the goal it suggests].
+    const OB_WHEN = ['Within a month', '1–3 months', 'Later this year', 'No date yet'];
+    const OB_DETAIL = {
+        guitar: {
+            'I lose the beat': ['When?', ['Changing chords', 'On off-beats', 'When I stop counting', 'Playing with others'], 'Keep a steady beat'],
+            'Chord changes are slow': ['Which ones?', ['Open chords', 'To and from F', 'Barre chords', 'Seventh chords'], 'Change chords without stopping'],
+            'Barre chords buzz': ['Which ones?', ['F at the 1st fret', 'A-string barres', 'Minor shapes', 'All of them'], 'Play clean barre chords'],
+            'My hand gets tired': ['When?', ['On barre chords', 'On long songs', 'On big stretches', 'At fast tempos'], 'Play longer without tension'],
+            'I don’t know the notes on the neck': ['Where?', ['Low strings', 'High strings', 'Past the 5th fret', 'Everywhere'], 'Learn the notes on the neck'],
+            'I get stuck in one position': ['When?', ['When I solo', 'Playing scales', 'In certain keys', 'Connecting chords'], 'Know the whole fretboard'],
+            'Fast passages get sloppy': ['What goes first?', ['My picking', 'My fretting hand', 'Hands out of sync', 'String crossing'], 'Play faster and cleaner'],
+            'I play the same licks': ['Where?', ['On blues', 'On minor tunes', 'On one-chord vamps', 'Everywhere'], 'Come up with fresh ideas'],
+            'I don’t know what notes I’m playing': ['Where?', ['In chords', 'In scales', 'High on the neck', 'While soloing'], 'Know the whole fretboard'],
+            'Sight-reading': ['What slows you down?', ['Rhythms', 'High positions', 'Key signatures', 'Keeping going'], 'Read charts on sight'],
+            'Jazz chords feel awkward': ['What’s hard?', ['The stretches', 'Muting strings', 'Changing fast enough', 'Knowing which to use'], 'Comp through a blues'],
+            'I run out of ideas on ii-V-Is': ['Which ones?', ['Major ones', 'Minor ones', 'Fast ones', 'Certain keys'], 'Solo through the changes'],
+            'My comping sounds stiff': ['What’s missing?', ['Rhythmic variety', 'Swing feel', 'Smooth voice leading', 'Reacting to the soloist'], 'Comp behind a soloist'],
+            'Keeping a solo interesting': ['What’s missing?', ['Building over choruses', 'Using space', 'Rhythmic ideas', 'Dynamics'], 'Tell a story in a solo'],
+            'Minor ii-V-Is': ['What’s hard?', ['The half-diminished chord', 'The altered V', 'Resolving to minor', 'Fast ones'], 'Solo fluently on minor tunes'],
+            'Unwanted string noise': ['When?', ['With distortion', 'Changing strings', 'On bends', 'Open strings ringing'], 'Get a clean, tight sound'],
+            'Riffs fall apart at full speed': ['What goes first?', ['My picking', 'My fretting hand', 'My timing', 'Position shifts'], 'Play my favorite riffs'],
+            'Bends sound out of tune': ['Which ones?', ['Whole-step bends', 'Half-step bends', 'On the high strings', 'Releasing them'], 'Bend in tune every time'],
+            'Switching between rhythm and lead': ['What’s hard?', ['Getting back in time', 'Volume and tone', 'Position shifts', 'Filling the gaps'], 'Cover rhythm and lead in a band'],
+            'My vibrato is uneven': ['When?', ['On bends', 'With my pinky', 'On slow notes', 'On the low strings'], 'Get a singing vibrato'],
+            'Outlining the chords in a solo': ['Where?', ['On blues changes', 'On minor chords', 'On fast changes', 'Finding chord tones'], 'Solo over any progression'],
+            'Getting past pentatonic': ['What interests you?', ['Arpeggios', 'Modes', 'Chromatic notes', 'Mixing major and minor'], 'Develop a signature sound'],
+            'Dynamics and touch': ['What’s hard?', ['Playing softly', 'Building a solo', 'Pick control', 'Cleaning up my tone'], 'Play with more feel'],
+            'Singing and playing together': ['When?', ['Fingerpicking', 'Strumming', 'On chord changes', 'On tricky rhythms'], 'Accompany my own singing'],
+            'Fingerpicking is uneven': ['What’s uneven?', ['My thumb', 'Volume between fingers', 'On chord changes', 'At faster tempos'], 'Fingerpick a whole song'],
+            'Finding the right key for my voice': ['What’s hard?', ['Using a capo', 'Transposing chords', 'Knowing my range', 'High notes'], 'Play any song in my key'],
+            'All my songs sound alike': ['What’s the same?', ['Strumming patterns', 'Picking patterns', 'Chord shapes', 'Keys'], 'Write better guitar parts'],
+            'Keeping my thumb steady': ['When?', ['On chord changes', 'With a moving melody', 'On syncopation', 'At faster tempos'], 'Travis pick without thinking'],
+            'Making the melody stand out': ['When?', ['Volume balance', 'Melody on inner strings', 'While holding chords', 'On slow songs'], 'Arrange a song for solo guitar'],
+            'Fresh ideas for arrangements': ['Where?', ['Introductions', 'Chord choices', 'Bass lines', 'Endings'], 'Record my own arrangements'],
+            'Playing fast without tension': ['Where do you feel it?', ['Picking hand', 'Fretting hand', 'Arm and shoulder', 'Everywhere'], 'Play fiddle tunes up to speed'],
+            'Improvising in open tunings': ['What’s hard?', ['Finding scales', 'Finding chords', 'DADGAD', 'Open G or D'], 'Improvise within a fingerstyle piece'],
+            'Smooth chord movement': ['What’s hard?', ['Voice leading', 'Knowing inversions', 'Ninths and thirteenths', 'Big jumps'], 'Build richer chords'],
+            'Reading is slow': ['What slows you down?', ['Rhythms', 'High notes', 'Several voices', 'Sharps and flats'], 'Read music comfortably'],
+            'My tone is uneven': ['When?', ['Rest strokes', 'Free strokes', 'On the treble strings', 'When I play loudly'], 'Get a warm, even tone'],
+            'My left hand tenses up': ['When?', ['On barres', 'On stretches', 'On fast changes', 'On long pieces'], 'Play longer without tension'],
+            'Notes buzz': ['When?', ['On barres', 'With my pinky', 'On the bass strings', 'On stretches'], 'Play every note cleanly'],
+            'Fast scales get uneven': ['What goes first?', ['i-m alternation', 'String crossing', 'Hands out of sync', 'Shifting'], 'Play fast passages evenly'],
+            'Fast scale passages': ['What goes first?', ['i-m alternation', 'String crossing', 'Hands out of sync', 'Shifting'], 'Play fast passages evenly'],
+            'Bringing out the melody': ['When?', ['In inner voices', 'Over arpeggios', 'In the bass', 'On slow pieces'], 'Shape a melody'],
+            'Shifts aren’t clean': ['Which ones?', ['Long shifts', 'String squeak', 'On barres', 'At faster tempos'], 'Shift smoothly anywhere'],
+            'Uneven tremolo': ['What’s hard?', ['Full speed', 'Keeping it going', 'Thumb balance', 'On inner strings'], 'Play an even tremolo'],
+            'Keeping voices independent': ['What’s hard?', ['Holding notes full length', 'Balancing volume', 'Fugues', 'Tricky fingerings'], 'Take on harder repertoire'],
+            'Long stretches and barres': ['Which ones?', ['Full barres', 'Half barres', 'Low positions', 'Getting tired'], 'Play longer without tension']
+        },
+        drums: {
+            'I speed up during fills': ['When?', ['Long fills', 'Fast fills', 'Getting back to the groove', 'When I’m excited'], 'Keep steady time'],
+            'My hands and feet don’t line up': ['Where?', ['Kick and snare', 'Hi-hat foot', 'Syncopated kicks', 'During fills'], 'Get my hands and feet together'],
+            'One hand is weaker': ['Where does it show?', ['Rolls', 'Fast fills', 'Ghost notes', 'Leading with it'], 'Build faster, more even hands'],
+            'Reading rhythms': ['Which ones?', ['Sixteenth notes', 'Rests', 'Triplets', 'Drum charts'], 'Read charts on a gig'],
+            'My time drifts': ['When?', ['At slow tempos', 'During fills', 'Without a click', 'Playing quietly'], 'Lock in with a bass player'],
+            'Limb independence': ['Where?', ['My hi-hat foot', 'Kick variations', 'Swing patterns', 'Latin patterns'], 'Play more independently'],
+            'Fast tempos': ['What goes first?', ['My hands', 'My kick foot', 'Endurance', 'Staying relaxed'], 'Build faster hands'],
+            'My fills all sound the same': ['What’s the same?', ['The rhythms', 'The drums I use', 'The length', 'Where they start'], 'Build a bigger fill vocabulary'],
+            'Playing quietly with energy': ['What’s hard?', ['With sticks', 'With brushes', 'Kick drum volume', 'Keeping the intensity'], 'Play well at any volume'],
+            'Polyrhythms': ['Which ones?', ['3 against 2', '4 against 3', '5s and 7s', 'Moving in and out'], 'Get comfortable with polyrhythms'],
+            'Very fast or very slow tempos': ['Which ones?', ['Fast swing', 'Slow ballads', 'Fast straight grooves', 'Endurance'], 'Play well at any tempo'],
+            'My solos feel like licks': ['What’s missing?', ['Keeping the form', 'Developing ideas', 'Melody', 'Space'], 'Solo more musically'],
+            'Subtle dynamics': ['Where?', ['Ghost notes', 'Cymbal touch', 'Long builds', 'Balancing limbs'], 'Shape a band’s dynamics'],
+            'My swing feel is stiff': ['Where?', ['The ride pattern', 'The hi-hat', 'At slow tempos', 'At fast tempos'], 'Play time with a jazz trio'],
+            'Keeping the form while trading': ['When?', ['Fours', 'Eights', 'Full choruses', 'On longer tunes'], 'Trade fours with confidence'],
+            'Brushes on ballads': ['What’s hard?', ['Smooth sweeps', 'Keeping time clear', 'Moving to sticks', 'Filling space'], 'Play a beautiful ballad']
+        },
+        any: {
+            'I lose the beat': ['When?', ['On off-beats', 'On long notes', 'When I stop counting', 'Playing with others'], 'Keep a steady beat'],
+            'Reading is slow': ['What slows you down?', ['Rhythms', 'High or low notes', 'Sharps and flats', 'Keeping going'], 'Read music comfortably'],
+            'My tone isn’t consistent': ['When?', ['High notes', 'Low notes', 'Soft playing', 'Long notes'], 'Get a better tone'],
+            'I tense up when I play': ['Where?', ['Shoulders', 'Hands', 'Jaw or throat', 'When it gets hard'], 'Play relaxed'],
+            'I don’t know what to practice': ['What would help?', ['Songs to learn', 'Technique', 'Reading', 'A routine'], 'Practice a little every day'],
+            'My time drifts': ['When?', ['At fast tempos', 'At slow tempos', 'When I solo', 'Without a drummer'], 'Lock in my time'],
+            'Some keys are much harder': ['Which ones?', ['Flat keys', 'Sharp keys', 'For scales', 'For improvising'], 'Play in all 12 keys'],
+            'Fast passages get sloppy': ['What goes first?', ['Evenness', 'Coordination', 'Tricky fingerings', 'I tense up'], 'Play faster and cleaner'],
+            'I play the same things every time': ['When?', ['When I improvise', 'When I warm up', 'On familiar songs', 'Always'], 'Come up with fresh ideas'],
+            'Sight-reading': ['What slows you down?', ['Rhythms', 'Key signatures', 'Big leaps', 'Keeping going'], 'Read charts on sight'],
+            'Endurance': ['When?', ['Long gigs', 'High notes', 'Long phrases', 'Loud playing'], 'Get through a long gig with ease'],
+            'Fast tempos fall apart': ['What goes first?', ['My hands', 'My ideas', 'My time', 'I tense up'], 'Own fast tempos'],
+            'My lines sound like patterns': ['Where?', ['Over changes', 'Over vamps', 'At fast tempos', 'In every solo'], 'Find my own voice'],
+            'I only practice what I know': ['What do you avoid?', ['Reading', 'Hard keys', 'Ear training', 'New tunes'], 'Learn new material faster'],
+            'I get lost in the form': ['When?', ['On a 12-bar blues', 'On 32-bar tunes', 'When I solo', 'When others solo'], 'Keep the form without counting'],
+            'I lose the form while soloing': ['When?', ['On long tunes', 'At fast tempos', 'During drum solos', 'When I stretch phrases'], 'Keep the form without counting'],
+            'I don’t know what to play in a solo': ['Where?', ['On blues', 'On minor chords', 'On dominant chords', 'On any changes'], 'Improvise over a simple tune'],
+            'ii-V-Is in every key': ['Which ones?', ['Major ones', 'Minor ones', 'Fast ones', 'Flat keys'], 'Solo through the changes'],
+            'Altered dominants': ['What’s hard?', ['Which scale to use', 'Resolving them', 'Hearing them', 'At fast tempos'], 'Get fluent with altered sounds'],
+            'Tricky rhythms': ['Which ones?', ['Dotted rhythms', 'Triplets', 'Syncopation', 'Counting rests'], 'Read music comfortably'],
+            'Playing evenly': ['When?', ['Scales', 'Slow pieces', 'Soft playing', 'Fast passages'], 'Play my first pieces start to finish'],
+            'Fast passages are uneven': ['What goes first?', ['Evenness', 'Coordination', 'Tricky fingerings', 'I tense up'], 'Play fast passages evenly'],
+            'Memory slips': ['When?', ['Starting mid-piece', 'In slow sections', 'When I’m nervous', 'On new pieces'], 'Perform from memory with confidence'],
+            'Memory slips on stage': ['When?', ['Starting mid-piece', 'In slow sections', 'When I’m nervous', 'On new pieces'], 'Perform from memory with confidence'],
+            'Nerves when I perform': ['What happens?', ['Shaky hands', 'I forget things', 'I rush', 'Bad starts'], 'Perform for people'],
+            'Syncopated rhythms': ['What’s hard?', ['Sixteenth notes', 'Off-beats', 'Reading them', 'Keeping them steady'], 'Groove with confidence'],
+            'Locking in with the groove': ['When?', ['With a drummer', 'With a bass player', 'On slow grooves', 'On sixteenth notes'], 'Groove with a band'],
+            'My solos sound like scales': ['What’s missing?', ['Phrasing', 'Space', 'Rhythm', 'Chord tones'], 'Improvise a solo that says something'],
+            'Soloing over changes': ['Where?', ['Fast chord changes', 'Minor keys', 'Dominant chords', 'Key changes'], 'Solo with confidence'],
+            'Making simple parts feel good': ['What’s hard?', ['Slow tempos', 'Leaving space', 'Note length', 'Repeating without rushing'], 'Play with a deeper groove'],
+            'Unfamiliar keys': ['When?', ['Flat keys', 'Sharp keys', 'Soloing', 'Playing chords'], 'Play any song in any key'],
+            'Reharmonizing': ['What interests you?', ['Substitute chords', 'Passing chords', 'Fitting the melody', 'Smooth bass lines'], 'Reharmonize songs'],
+            'Finding time to practice': ['What gets in the way?', ['Busy days', 'Losing focus', 'No plan', 'Low energy'], 'Practice a little every day'],
+            'Learning tunes quickly': ['What’s hard?', ['By ear', 'From charts', 'Memorizing them', 'Short notice'], 'Build a bigger gig repertoire'],
+            'Staying sharp on a busy schedule': ['What slips?', ['Technique', 'Repertoire', 'New ideas', 'Reading'], 'Learn new material faster'],
+            'Keeping my own playing growing': ['What’s missing?', ['Time', 'New ideas', 'A challenge', 'Technique'], 'Keep growing as a player']
+        }
+    };
+    // Follow-ups that open under a goal.
+    const OB_GOAL_DETAIL = {};
+    [
+        [['Learn my first standard'], 'What kind?', ['A blues', 'A ballad', 'A medium swing tune', 'Help me pick']],
+        [['Learn more standards'], 'What kind?', ['Ballads', 'Bebop heads', 'Medium swing', 'Modal tunes', 'Bossas']],
+        [['Learn songs by ear'], 'Starting with?', ['Melodies', 'Chords', 'Bass lines', 'Solos']],
+        [['Play songs start to finish', 'Play my first pieces start to finish'], 'What stops you?', ['Tricky spots', 'Keeping time', 'Remembering it', 'Confidence']],
+        [['Play with a band', 'Play with other people', 'Jam with friends', 'Groove with a band', 'Play full songs with a band'], 'What would help most?', ['Knowing more songs', 'Keeping time', 'Taking a solo', 'Following a chart']],
+        [['Record my own music', 'Record my own arrangements'], 'What would help most?', ['Writing', 'Clean takes', 'Playing to a click', 'Coming up with parts']],
+        [['Read anything on the gig', 'Read charts on a gig', 'Read charts on sight'], 'What kind?', ['Chord charts', 'Written lines', 'Rhythms', 'Repeats and codas']],
+        [['Play in all 12 keys', 'Play tunes in all 12 keys', 'Play any song in any key'], 'Starting with?', ['Flat keys', 'Sharp keys', 'Melodies', 'Chords']],
+        [['Prepare for an audition', 'Perform for people', 'Play an open mic', 'Play a full solo set', 'Perform a recital', 'Perform a full recital program'], 'When?', OB_WHEN],
+        [['Find my own voice'], 'Through what?', ['Phrasing', 'Sound', 'Writing', 'Note choice']]
+    ].forEach(([names, ask, choices]) => names.forEach(n => { OB_GOAL_DETAIL[n] = [ask, choices]; }));
     const OB_PLAYERS = {
         guitar: {
             Jazz: ['Wes Montgomery', 'Jim Hall', 'Joe Pass', 'Grant Green', 'Pat Metheny', 'Julian Lage'],
@@ -5990,6 +6159,15 @@
             Gospel: ['Sister Rosetta Tharpe', 'Pops Staples', 'Spanky Alford', 'Isaiah Sharkey'],
             Folk: ['Doc Watson', 'Elizabeth Cotten', 'Nick Drake', 'Joni Mitchell', 'Tony Rice', 'Tommy Emmanuel'],
             'R&B': ['Curtis Mayfield', 'Steve Cropper', 'Cornell Dupree', 'Nile Rodgers', 'Prince', 'Cory Wong']
+        },
+        // Picked sub-styles put these first.
+        guitarSub: {
+            Swing: ['Charlie Christian', 'Freddie Green'], Bebop: ['Joe Pass', 'Tal Farlow', 'Jimmy Raney'], Modal: ['Grant Green', 'Pat Martino'], Fusion: ['John McLaughlin', 'Allan Holdsworth', 'John Scofield'], 'Gypsy jazz': ['Django Reinhardt', 'Biréli Lagrène'],
+            Delta: ['Robert Johnson', 'Son House'], Chicago: ['Buddy Guy', 'Otis Rush'], Texas: ['Stevie Ray Vaughan', 'T-Bone Walker'], 'Blues rock': ['Eric Clapton', 'Rory Gallagher'],
+            'Classic rock': ['Jimmy Page', 'David Gilmour'], Metal: ['Tony Iommi', 'Randy Rhoads', 'Dimebag Darrell'], Punk: ['Johnny Ramone', 'East Bay Ray'], Indie: ['Johnny Marr', 'Jonny Greenwood'], Prog: ['Steve Howe', 'Robert Fripp'],
+            'Bossa nova': ['João Gilberto', 'Luiz Bonfá'], Samba: ['Baden Powell', 'João Bosco'], 'Afro-Cuban': ['Compay Segundo', 'Eliades Ochoa'], Flamenco: ['Paco de Lucía', 'Sabicas', 'Vicente Amigo'], Tango: ['Roberto Grela', 'Aníbal Arias'],
+            'Singer-songwriter': ['Joni Mitchell', 'Nick Drake', 'Paul Simon'], Bluegrass: ['Tony Rice', 'Doc Watson', 'Billy Strings'], Celtic: ['Pierre Bensusan', 'Tony McManus'], Fingerstyle: ['Tommy Emmanuel', 'Chet Atkins', 'Leo Kottke'], 'Old-time': ['Elizabeth Cotten', 'Norman Blake'],
+            Soul: ['Steve Cropper', 'Curtis Mayfield'], Funk: ['Jimmy Nolen', 'Nile Rodgers'], 'Neo-soul': ['Isaiah Sharkey', 'Spanky Alford'], Motown: ['Robert White', 'Joe Messina']
         },
         any: {
             Jazz: ['Miles Davis', 'John Coltrane', 'Charlie Parker', 'Bill Evans', 'Herbie Hancock', 'Ella Fitzgerald'],
@@ -6012,9 +6190,19 @@
         try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; }
     }
 
-    function obTier() {
+    // Their own rating, or a guess from years playing if they skipped it.
+    function obLevel() {
+        if (ob.picks.level) return ob.picks.level;
         const i = OB_YEARS.findIndex(y => y[0] === ob.picks.years);
-        return i < 0 ? 2 : i === 0 ? 1 : i < 3 ? 2 : 3;
+        return i < 0 ? 3 : Math.min(i + 1, 4);
+    }
+
+    // Levels 1, 3 and 5 are the three tiers; 2 and 4 alternate between neighbours.
+    function obAtLevel(group, kind) {
+        const level = obLevel();
+        if (level % 2) return group[(level + 1) / 2][kind];
+        const [even, odd] = level === 2 ? [group[1][kind], group[2][kind]] : [group[3][kind], group[2][kind]];
+        return Array.from({ length: Math.max(even.length, odd.length) }, (_, i) => (i % 2 ? odd[i] : even[i]) || odd[i] || even[i]);
     }
 
     function obFamily(genre) {
@@ -6022,49 +6210,92 @@
         return ['Jazz', 'Classical', 'Folk'].includes(genre) ? genre.toLowerCase() : 'other';
     }
 
-    // The choices for one question, from instrument, style and years. The main
-    // style leads; any others add one each.
+    function obInstrumentGroup() {
+        const i = ob.picks.instrument;
+        return i === 'guitar' ? 'guitar' : i === 'drums' || i === 'percussion' ? 'drums' : 'any';
+    }
+
+    // The choices for one question, built from every answer before it.
     function obOptions(key) {
-        const { instrument, styles } = ob.picks;
+        const { instrument, styles, context, detail } = ob.picks;
+        const group = obInstrumentGroup();
         if (key === 'influences') {
-            if (styles[0] !== 'Classical' && (instrument === 'drums' || instrument === 'percussion')) return OB_PLAYERS.drums;
+            if (styles[0] !== 'Classical' && group === 'drums') return OB_PLAYERS.drums;
             if (styles[0] !== 'Classical' && /bass/.test(instrument)) return OB_PLAYERS.bass;
-            const byStyle = OB_PLAYERS[instrument === 'guitar' ? 'guitar' : 'any'];
-            const lists = styles.map(s => byStyle[s]).filter(Boolean);
+            const lists = styles.map(s => OB_PLAYERS[group === 'guitar' ? 'guitar' : 'any'][s]).filter(Boolean);
             const each = lists.length > 2 ? 3 : lists.length === 2 ? 4 : 6;
-            return [...new Set(lists.flatMap(l => l.slice(0, each)))].slice(0, 9);
+            const bySub = group === 'guitar' ? styles.flatMap(s => detail[s] || []).flatMap(sub => OB_PLAYERS.guitarSub[sub] || []) : [];
+            return [...new Set([...bySub, ...lists.flatMap(l => l.slice(0, each))])].slice(0, 10);
         }
         const kind = { strengths: 'S', trouble: 'T', goals: 'G' }[key];
-        const tier = obTier();
         let core = OB_GENERAL, style = OB_GENERAL_STYLE;
-        if (instrument === 'guitar') { core = styles[0] === 'Classical' ? OB_CLASSICAL_GUITAR : OB_GUITAR; style = OB_GUITAR_STYLE; }
-        else if (instrument === 'drums' || instrument === 'percussion') { core = OB_DRUMS; style = OB_DRUMS_STYLE; }
+        if (group === 'guitar') { core = styles[0] === 'Classical' ? OB_CLASSICAL_GUITAR : OB_GUITAR; style = OB_GUITAR_STYLE; }
+        else if (group === 'drums') { core = OB_DRUMS; style = OB_DRUMS_STYLE; }
         const seen = new Set();
         const extras = (styles.length ? styles : ['Other']).map(s => {
             const family = obFamily(s);
-            const group = style[family] || (family === 'classical' ? null : style.other);
-            if (!group || seen.has(group)) return [];
-            seen.add(group);
-            return group[tier][kind];
-        }).filter(list => list.length).flatMap((list, i) => i === 0 ? list : list.slice(0, 1));
+            const lists = style[family] || (family === 'classical' ? null : style.other);
+            if (!lists || seen.has(lists)) return [];
+            seen.add(lists);
+            return obAtLevel(lists, kind);
+        }).filter(list => list.length).flatMap((list, i) => i === 0 ? list : list.slice(0, 1)).slice(0, 5);
+        const byContext = (context && kind !== 'S' && OB_CONTEXT_PICKS[context][kind]) || [];
+        // Goals lead with whatever answers the trouble they just marked.
+        const fromTrouble = key === 'goals' ? ob.picks.trouble.map(t => (obDetail('trouble', t) || [])[2]).filter(Boolean) : [];
+        const settled = key === 'trouble' ? ob.picks.strengths.flatMap(s => OB_SETTLES[s] || []) : [];
+        const own = [...new Set([...fromTrouble, ...byContext, ...extras])].filter(o => !settled.includes(o));
         // Few enough that the box for their own words stays in sight on a phone.
         const max = kind === 'S' ? 10 : 8;
-        const own = extras.slice(0, 5);
-        return [...new Set([...core[tier][kind].slice(0, max - own.length), ...own])];
+        const rest = obAtLevel(core, kind).filter(o => !settled.includes(o) && !own.includes(o));
+        const take = rest.slice(0, Math.max(kind === 'T' ? 4 : 2, max - own.length));
+        return key === 'goals' ? [...own, ...take].slice(0, max) : [...take, ...own].slice(0, max);
+    }
+
+    // [question, choices] for the follow-up under a style, trouble spot or goal.
+    function obDetail(key, name) {
+        if (key === 'styles') return OB_SUBSTYLES[name] && [name + ': what kind?', OB_SUBSTYLES[name]];
+        if (key === 'goals') return OB_GOAL_DETAIL[name];
+        return key === 'trouble' ? OB_DETAIL[obInstrumentGroup()][name] || OB_DETAIL.any[name] : undefined;
+    }
+
+    // Earlier answers changed: drop later picks that are no longer on offer.
+    function obPrune() {
+        const { picks } = ob;
+        ['strengths', 'trouble', 'goals', 'influences'].forEach(key => {
+            const options = obOptions(key);
+            picks[key] = picks[key].filter(v => options.includes(v));
+        });
+        const kept = {};
+        ['styles', 'trouble', 'goals'].forEach(key => picks[key].forEach(name => {
+            const choices = (obDetail(key, name) || [])[1] || [];
+            const chosen = (picks.detail[name] || []).filter(v => choices.includes(v));
+            if (chosen.length) kept[name] = chosen;
+        }));
+        picks.detail = kept;
+    }
+
+    function obWithDetail(name) {
+        const d = ob.picks.detail[name];
+        return d && d.length ? `${name} (${d.join(', ')})` : name;
     }
 
     // What the AI reads: taps and typing together, within the worker's limits.
+    // Their own words go first, so they're never the part that gets cut.
     function obAnswers() {
         const { picks, text } = ob;
-        const join = key => [picks[key].join('; '), text[key].trim()].filter(Boolean).join('. ');
+        const join = key => [text[key].trim(), picks[key].map(obWithDetail).join('; ')].filter(Boolean).join('. ').slice(0, 600);
+        const level = OB_LEVELS.find(l => l[0] === picks.level);
+        const context = OB_CONTEXTS.find(c => c[0] === picks.context);
         const background = [
             'Plays ' + obInstrumentName(),
-            picks.styles.length ? 'Main style: ' + picks.styles[0] + (picks.styles.length > 1 ? '. Also plays: ' + picks.styles.slice(1).join(', ') : '') : '',
-            picks.years ? 'Has played for ' + picks.years : ''
-        ].filter(Boolean).join('. ');
+            level && `Rates their own level as "${level[1]}: ${level[2]}"`,
+            context && 'Plays as a ' + context[1].toLowerCase(),
+            picks.years && 'Has played for ' + picks.years,
+            picks.styles.length && 'Styles, main one first: ' + picks.styles.map(obWithDetail).join('; ')
+        ].filter(Boolean).join('. ').slice(0, 600);
         return {
-            background, strengths: join('strengths').slice(0, 600), trouble: join('trouble').slice(0, 600), goals: join('goals').slice(0, 600),
-            influences: [picks.influences.join(', '), text.influences.trim()].filter(Boolean).join(', ').slice(0, 300)
+            background, strengths: join('strengths'), trouble: join('trouble'), goals: join('goals'),
+            influences: [text.influences.trim(), picks.influences.join(', ')].filter(Boolean).join(', ').slice(0, 300)
         };
     }
 
@@ -6081,10 +6312,10 @@
     function obFallbackRead(a) {
         const own = ob.text.goals.split(/\n|;/).map(g => g.trim()).filter(Boolean);
         return {
-            context: '', difficulty: obTier() === 1 ? 'Developing' : 'Fluent', primaryFocus: 'General',
+            context: '', difficulty: obLevel() < 3 ? 'Developing' : 'Fluent', primaryFocus: 'General',
             weaknesses: a.trouble.slice(0, 500),
             influences: a.influences,
-            goals: [...ob.picks.goals, ...own].slice(0, 6),
+            goals: [...own, ...ob.picks.goals.map(obWithDetail)].slice(0, 6),
             skills: ob.picks.strengths.length ? [{ name: 'Strengths', items: ob.picks.strengths.map(name => ({ name, status: 'mastered' })) }] : [],
             fallback: true
         };
@@ -6130,13 +6361,20 @@
     }
 
     // What they tapped is exact, so it always wins over the AI's reading.
+    // Sub-styles ride along with the players: that's the line of the profile
+    // the session writer reads as free text.
     function obResult() {
+        const { picks } = ob;
+        const rated = Object.keys(OB_DIFFICULTY_NUM).find(name => OB_DIFFICULTY_NUM[name] === picks.level);
         return {
             ...ob.parsed,
             instrument: obInstrumentName(),
-            genre: ob.picks.styles[0] || 'Other',
-            years: ob.picks.years,
-            time: ob.picks.time || 30
+            genre: picks.styles[0] || 'Other',
+            years: picks.years,
+            context: picks.context || ob.parsed.context || '',
+            difficulty: rated || ob.parsed.difficulty,
+            influences: [...picks.styles.flatMap(s => (picks.detail[s] || [])), obAnswers().influences].filter(Boolean).join(', ').slice(0, 300),
+            time: picks.time || 30
         };
     }
 
@@ -6156,13 +6394,16 @@
             picks: {
                 instrument: p.instrument || profile.instrument || '',
                 styles: saved.picks ? list('styles') : OB_GENRE_LIST.includes(genre) ? [genre] : [],
+                level: saved.picks ? p.level || 0 : 0,
+                context: saved.picks ? p.context || '' : known(profile.context, OB_CONTEXTS),
                 years: saved.picks ? p.years || '' : known(profile.years, OB_YEARS),
+                detail: p.detail || {},
                 strengths: list('strengths'), trouble: list('trouble'), goals: list('goals'), influences: list('influences'),
                 time: saved.picks ? p.time || 0 : known(parseInt(settings.time), OB_TIMES) || 0
             },
             text: {
                 instrument: t.instrument || '', strengths: t.strengths || '',
-                trouble: saved.picks ? t.trouble || '' : (profile.weaknesses || '').slice(0, 400),
+                trouble: saved.picks ? t.trouble || '' : (profile.weaknesses || '').slice(0, 300),
                 goals: t.goals || '',
                 influences: saved.picks ? t.influences || '' : (profile.influences || '').slice(0, 120)
             },
@@ -6177,15 +6418,16 @@
         p.skills.forEach(cat => cat.items.forEach(it => {
             if (it.status === 'mastered') solid.push(it.name); else if (it.status === 'working') working.push(it.name);
         }));
-        const contextLabel = p.context ? p.context.replace(/^./, c => c.toUpperCase()) : '';
-        const you = [obInstrumentLabel(), ob.picks.styles.filter(s => s !== 'Other').join(', '), p.years && p.years + ' playing', contextLabel].filter(Boolean).join(' · ');
-        const level = OB_LEVEL_NAME[nearestDifficultyBucket(OB_DIFFICULTY_NUM[p.difficulty] || 3)];
+        const contextLabel = (OB_CONTEXTS.find(c => c[0] === p.context) || [])[1];
+        const styles = ob.picks.styles.filter(s => s !== 'Other').map(obWithDetail).join(', ');
+        const you = [obInstrumentLabel(), styles, p.years && p.years + ' playing', contextLabel].filter(Boolean).join(' · ');
+        const level = OB_LEVELS[(OB_DIFFICULTY_NUM[p.difficulty] || 3) - 1][1];
         const focusLabel = p.primaryFocus === 'General' ? 'a bit of everything' : p.primaryFocus;
         const list = items => `<ul class="ob-summary-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
         const row = (label, value) => `<div class="ob-summary-row"><div class="ob-summary-label">${label}</div><div class="ob-summary-value">${value}</div></div>`;
         return `<div class="ob-card">
             ${row('You', escapeHtml(you))}
-            ${p.fallback ? '' : row('Level', escapeHtml(level))}
+            ${p.fallback && !ob.picks.level ? '' : row('Level', escapeHtml(level))}
             ${solid.length ? row('Strengths', list(solid)) : ''}
             ${working.length ? row('Working on', list(working)) : ''}
             ${p.goals.length ? row('Goals', list(p.goals)) : ''}
@@ -6195,10 +6437,25 @@
         <p class="ob-note">${p.fallback ? 'We couldn’t read your answers just now, so they’ll go in as written. ' : 'Not quite right? Go back and change an answer. '}You can edit all of this later in Profile and Skills &amp; Goals.</p>`;
     }
 
-    function obChips(key, options, current = ob.picks[key]) {
+    function obChips(key, options, current = ob.picks[key], parent = '') {
         return `<div class="ob-chips" role="group">${options.map(([value, label]) => {
             const on = Array.isArray(current) ? current.includes(value) : String(current) === String(value);
-            return `<button type="button" class="ob-chip${on ? ' active' : ''}" aria-pressed="${on}" data-k="${key}" data-v="${escapeHtml(String(value))}">${escapeHtml(label)}</button>`;
+            return `<button type="button" class="ob-chip${on ? ' active' : ''}" aria-pressed="${on}" data-k="${key}" data-v="${escapeHtml(String(value))}"${parent ? ` data-p="${escapeHtml(parent)}"` : ''}>${escapeHtml(label)}</button>`;
+        }).join('')}</div>`;
+    }
+
+    // The follow-up that opens under something they tapped.
+    function obMoreHtml(key, name) {
+        const detail = ob.picks[key].includes(name) && obDetail(key, name);
+        if (!detail) return '';
+        return `<div class="ob-more"><div class="ob-ask">${escapeHtml(detail[0])}</div>${obChips('detail', detail[1].map(o => [o, o]), ob.picks.detail[name] || [], name)}</div>`;
+    }
+
+    // One per line, so a follow-up can open in place without reshuffling the rest.
+    function obRows(key) {
+        return `<div class="ob-rows" role="group">${obOptions(key).map(name => {
+            const on = ob.picks[key].includes(name);
+            return `<div class="ob-item"><button type="button" class="ob-chip${on ? ' active' : ''}" aria-pressed="${on}" data-k="${key}" data-v="${escapeHtml(name)}">${escapeHtml(name)}</button>${obMoreHtml(key, name)}</div>`;
         }).join('')}</div>`;
     }
 
@@ -6212,23 +6469,37 @@
                     <select id="obInstrument" aria-label="Instrument"><option value="">Choose your instrument</option>${rest.map(o => `<option value="${escapeHtml(o.value)}"${o.value === instrument ? ' selected' : ''}>${escapeHtml(o.textContent)}</option>`).join('')}</select>
                     <input type="text" id="obInstrumentOther" data-t="instrument" placeholder="Enter your instrument..." maxlength="100" aria-label="Your instrument" value="${escapeHtml(ob.text.instrument)}"${instrument === 'other' ? '' : ' hidden'}>
                 </div></div>
-            <div class="ob-group"><div class="ob-label">Styles, main one first</div>${obChips('styles', OB_GENRE_LIST.map(g => [g, g]))}</div>
-            <div class="ob-group"><div class="ob-label">Years playing</div>${obChips('years', OB_YEARS)}</div>`;
+            <div class="ob-group" id="obReveal"${instrument ? '' : ' hidden'}><div class="ob-label">Styles, main one first</div>${obChips('styles', OB_GENRE_LIST.map(g => [g, g]))}
+                <div id="obSubstyles">${ob.picks.styles.map(s => obMoreHtml('styles', s)).join('')}</div></div>`;
+    }
+
+    function obLevelHtml() {
+        return `<div class="ob-group"><div class="ob-rows" role="group">${OB_LEVELS.map(([value, name, desc]) => {
+                const on = ob.picks.level === value;
+                return `<button type="button" class="ob-chip ob-level${on ? ' active' : ''}" aria-pressed="${on}" data-k="level" data-v="${value}"><b>${name}</b><span>${desc}</span></button>`;
+            }).join('')}</div></div>
+            <div id="obReveal"${ob.picks.level || ob.picks.context || ob.picks.years ? '' : ' hidden'}>
+                <div class="ob-group"><div class="ob-label">You play as a</div>${obChips('context', OB_CONTEXTS)}</div>
+                <div class="ob-group"><div class="ob-label">Years playing</div>${obChips('years', OB_YEARS)}</div></div>`;
     }
 
     function obQuestionHtml(q) {
         if (q.key === 'background') return obBackgroundHtml();
+        if (q.key === 'level') return obLevelHtml();
         if (q.key === 'time') return `<div class="ob-group">${obChips('time', OB_TIMES)}</div>`;
-        const options = obOptions(q.key).map(o => [o, o]);
-        return `${options.length ? `<div class="ob-group">${obChips(q.key, options)}</div>` : ''}
+        const options = obOptions(q.key);
+        const choices = !options.length ? '' : q.limit ? obRows(q.key) : obChips(q.key, options.map(o => [o, o]));
+        return `${choices ? `<div class="ob-group">${choices}</div>` : ''}
             <div class="ob-group"><label class="ob-label" for="obAnswer">${q.label} <span class="ob-optional">(optional)</span></label>
             <textarea id="obAnswer" class="ob-answer" data-t="${q.key}" maxlength="${q.max}" placeholder="${escapeHtml(q.placeholder)}">${escapeHtml(ob.text[q.key])}</textarea></div>`;
     }
 
     function obIsBlank(q) {
+        const { picks, text } = ob;
         if (q.key === 'background') return false;
-        if (q.key === 'time') return !ob.picks.time;
-        return !ob.picks[q.key].length && !ob.text[q.key].trim();
+        if (q.key === 'level') return !picks.level && !picks.context && !picks.years;
+        if (q.key === 'time') return !picks.time;
+        return !picks[q.key].length && !text[q.key].trim();
     }
 
     function obUpdateNext() {
@@ -6247,7 +6518,7 @@
                 <li><b>Each step is one clear challenge.</b><span>Timed, so you always know what you're working on and for how long.</span></li>
                 <li><b>The tools are right there.</b><span>Drone, metronome and changes open inside the step.</span></li>
             </ol></div>
-            <p class="ob-note ob-lead">Six quick questions, mostly taps, and your first session is ready.</p>`;
+            <p class="ob-note ob-lead">Seven quick questions, mostly taps, and your first session is ready.</p>`;
         } else if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
             title = q.title;
@@ -6275,35 +6546,65 @@
         obUpdateNext();
     }
 
+    // Something they tapped brought in more below: make sure it can be seen.
+    function obShow(el) {
+        const below = el.getBoundingClientRect().bottom - document.getElementById('obNav').getBoundingClientRect().top;
+        if (below > 0) document.getElementById('onboarding').scrollBy({ top: below + 12, behavior: 'smooth' });
+    }
+
+    function obReveal() {
+        const el = document.getElementById('obReveal');
+        if (!el || !el.hidden) return;
+        el.hidden = false;
+        obShow(el);
+    }
+
     function obTap(btn) {
-        const key = btn.dataset.k;
+        const { picks } = ob;
+        const { k: key, v: value, p: parent } = btn.dataset;
         const q = OB_QUESTIONS[obStep - 1];
         const hint = document.getElementById('obHint');
-        const current = ob.picks[key];
+        const current = parent ? picks.detail[parent] || [] : picks[key];
+        let on = true;
         hint.textContent = '';
         if (Array.isArray(current)) {
-            const value = btn.dataset.v;
-            const on = !current.includes(value);
-            if (on && q.limit && current.length >= q.limit) {
+            on = !current.includes(value);
+            if (on && !parent && q.limit && current.length >= q.limit) {
                 hint.textContent = `That’s ${q.limit}. Tap one to swap it out.`;
                 return;
             }
-            ob.picks[key] = on ? [...current, value] : current.filter(v => v !== value);
-        } else if (key === 'instrument') {
-            const more = btn.dataset.v === 'more';
-            const select = document.getElementById('obInstrument');
-            ob.picks.instrument = more ? select.value : btn.dataset.v;
-            document.getElementById('obMore').hidden = !more;
+            const next = on ? [...current, value] : current.filter(v => v !== value);
+            if (parent) picks.detail[parent] = next; else picks[key] = next;
+            if (!parent && !on) delete picks.detail[value];
         } else {
-            const value = key === 'time' ? parseInt(btn.dataset.v) : btn.dataset.v;
-            ob.picks[key] = current === value ? (key === 'time' ? 0 : '') : value;
+            if (key === 'instrument') {
+                const more = value === 'more';
+                picks.instrument = more ? document.getElementById('obInstrument').value : value;
+                document.getElementById('obMore').hidden = !more;
+            } else {
+                const typed = key === 'time' || key === 'level' ? parseInt(value) : value;
+                on = current !== typed;
+                picks[key] = on ? typed : typeof typed === 'number' ? 0 : '';
+            }
+            btn.closest('[role="group"]').querySelectorAll('.ob-chip').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
         }
-        btn.parentElement.querySelectorAll('.ob-chip').forEach(b => {
-            const v = ob.picks[key];
-            const on = key === 'instrument' ? b === btn : Array.isArray(v) ? v.includes(b.dataset.v) : String(v) === b.dataset.v;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', on);
-        });
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on);
+
+        if (key === 'styles') {
+            const box = document.getElementById('obSubstyles');
+            box.innerHTML = picks.styles.map(s => obMoreHtml('styles', s)).join('');
+            if (on && box.lastElementChild) obShow(box.lastElementChild);
+        } else if (key === 'trouble' || key === 'goals') {
+            const item = btn.parentElement;
+            const open = item.querySelector('.ob-more');
+            if (open) open.remove();
+            item.insertAdjacentHTML('beforeend', obMoreHtml(key, value));
+            if (on) obShow(item);
+        } else if (key === 'level' || (key === 'instrument' && picks.instrument)) obReveal();
         obSave();
         obUpdateNext();
     }
@@ -6327,6 +6628,7 @@
             ob.picks.instrument = e.target.value;
             const other = document.getElementById('obInstrumentOther');
             other.hidden = e.target.value !== 'other';
+            if (e.target.value) obReveal();
             if (!other.hidden) other.focus();
             document.getElementById('obHint').textContent = '';
             obSave();
@@ -6338,16 +6640,12 @@
 
     function obGo(dir) {
         const q = OB_QUESTIONS[obStep - 1];
-        if (dir > 0 && q && q.key === 'background') {
-            if (!obInstrumentName()) {
+        if (dir > 0 && q) {
+            if (q.key === 'background' && !obInstrumentName()) {
                 document.getElementById('obHint').textContent = 'Pick your instrument so sessions are written for it.';
                 return;
             }
-            // A different instrument, style or level has different choices.
-            ['strengths', 'trouble', 'goals', 'influences'].forEach(key => {
-                const options = obOptions(key);
-                ob.picks[key] = ob.picks[key].filter(v => options.includes(v));
-            });
+            obPrune();
             obSave();
         }
         obStep = Math.max(0, Math.min(OB_LAST_QUESTION + 1, obStep + dir));
