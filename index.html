@@ -11,6 +11,9 @@
     // still here. Anyone whose saved profile or settings already name another
     // instrument keeps seeing the pickers, so they're never stuck on it.
     const GUITAR_ONLY = true;
+    // Styles the app offers for now. Set to null to bring every style back.
+    // A style someone already saved (profile or settings) stays on their menus.
+    const SHOWN_STYLES = ['Jazz', 'Blues', 'Rock'];
     (function hideOtherInstruments() {
         const saved = key => { try { return (JSON.parse(localStorage.getItem(key)) || {}).instrument; } catch (e) { return ''; } };
         const other = ['practiceLabProfile', 'practiceLabSettings'].some(key => (saved(key) || 'guitar') !== 'guitar');
@@ -3192,6 +3195,17 @@
 </div>
 
 <script>
+    // Take hidden styles off the style menus (removed, not hidden, since
+    // iPhone Safari ignores hidden options), keeping any style already saved.
+    (function trimStyleMenus() {
+        if (!SHOWN_STYLES) return;
+        const saved = key => { try { return (JSON.parse(localStorage.getItem(key)) || {}).genre || ''; } catch (e) { return ''; } };
+        const keep = new Set([...SHOWN_STYLES, '', saved('practiceLabProfile'), saved('practiceLabSettings')]);
+        ['genreSelect', 'defaultGenre', 'profileGenre'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) [...sel.options].forEach(o => { if (!keep.has(o.value)) o.remove(); });
+        });
+    })();
     let currentSession = null;
     let currentInstrument = '';
     let currentPrimaryFocus = 'Fundamentals';
@@ -6581,7 +6595,8 @@
 
     function obBackgroundHtml() {
         const { instrument } = ob.picks;
-        const styles = `${obChips('styles', OB_GENRE_LIST.map(g => [g, g]))}
+        const shown = OB_GENRE_LIST.filter(g => !SHOWN_STYLES || SHOWN_STYLES.includes(g) || ob.picks.styles.includes(g));
+        const styles = `${obChips('styles', shown.map(g => [g, g]))}
                 <div id="obSubstyles">${ob.picks.styles.map(s => obMoreHtml('styles', s)).join('')}</div>`;
         if (!obAsksInstrument()) return `<div class="ob-group">${styles}</div>`;
         const more = !!instrument && !OB_INSTRUMENTS.some(i => i[0] === instrument);
