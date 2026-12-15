@@ -13,7 +13,15 @@
     const GUITAR_ONLY = true;
     // Styles the app offers for now. Set to null to bring every style back.
     // A style someone already saved (profile or settings) stays on their menus.
-    const SHOWN_STYLES = ['Jazz', 'Blues', 'Rock'];
+    // With just one style, nobody is asked: the style menus hide and setup
+    // asks what kind of jazz instead.
+    const SHOWN_STYLES = ['Jazz'];
+    (function hideStyleMenus() {
+        if (!SHOWN_STYLES || SHOWN_STYLES.length !== 1) return;
+        const saved = key => { try { return (JSON.parse(localStorage.getItem(key)) || {}).genre || ''; } catch (e) { return ''; } };
+        const other = ['practiceLabProfile', 'practiceLabSettings'].some(key => saved(key) && !SHOWN_STYLES.includes(saved(key)));
+        if (!other) document.documentElement.classList.add('one-style');
+    })();
     (function hideOtherInstruments() {
         const saved = key => { try { return (JSON.parse(localStorage.getItem(key)) || {}).instrument; } catch (e) { return ''; } };
         const other = ['practiceLabProfile', 'practiceLabSettings'].some(key => (saved(key) || 'guitar') !== 'guitar');
@@ -21,7 +29,7 @@
     })();
 </script>
 <style>
-        .guitar-only .pick-instrument { display: none; }
+        .guitar-only .pick-instrument, .one-style .pick-genre { display: none; }
         :root {
             /* "Ledger" design system — kept the original variable names so every
                component below that references them repaints automatically;
@@ -2380,7 +2388,7 @@
             <input type="text" id="instrumentOther" placeholder="Enter your instrument..." maxlength="100" style="display:none; margin-top:0.5rem;">
         </div>
 
-        <div class="form-row">
+        <div class="form-row pick-genre">
                 <label for="genreSelect">Genre</label>
                 <select id="genreSelect">
                     <option value="Jazz" selected>Jazz</option>
@@ -2635,7 +2643,7 @@
                         <option value="other">Other</option>
                     </select>
                 </div>
-                <div class="form-row">
+                <div class="form-row pick-genre">
                     <label for="defaultGenre">Default Genre</label>
                     <select id="defaultGenre">
                         <option value="">— No default —</option>
@@ -2809,7 +2817,7 @@
                         <option value="other">Other</option>
                     </select>
                 </div>
-                <div class="form-row">
+                <div class="form-row pick-genre">
                     <label for="profileGenre">Primary Genre</label>
                     <select id="profileGenre">
                         <option value="Jazz">Jazz</option>
@@ -3066,7 +3074,7 @@
                     <textarea id="planGoalInput" placeholder="e.g. I want to comfortably solo over a 12-bar blues in three keys, or: get my alternate picking clean at 140bpm" maxlength="500"></textarea>
                 </div>
                 <div style="font-size:0.72rem;color:var(--ink-muted);font-style:italic;margin-bottom:1.25rem;">
-                    Uses your current <span class="pick-instrument">Instrument, </span>Genre, Difficulty, and Time settings from the Generator — set those there first if you want to change them.
+                    Uses your current <span class="pick-instrument">Instrument, </span><span class="pick-genre">Genre, </span>Difficulty, and Time settings from the Generator — set those there first if you want to change them.
                 </div>
                 <button class="generate-btn" id="planGenerateBtn" onclick="generatePlan()">Generate 2-Week Plan</button>
                 <div class="error-msg" id="planErrorMsg"></div>
@@ -4582,7 +4590,7 @@
                 <span class="profile-field-label">Instrument</span>
                 <span class="profile-field-value">${p.instrument || '—'}</span>
             </div>
-            <div class="profile-field">
+            <div class="profile-field pick-genre">
                 <span class="profile-field-label">Genre</span>
                 <span class="profile-field-value">${p.genre || '—'}</span>
             </div>
@@ -6593,8 +6601,15 @@
         return !GUITAR_ONLY || ob.asksInstrument;
     }
 
+    // Only one style on offer: the first question asks what kind of it they play.
+    function obOneStyle() {
+        return ob.oneStyle ? ob.picks.styles[0] : '';
+    }
+
     function obBackgroundHtml() {
         const { instrument } = ob.picks;
+        const one = obOneStyle();
+        if (one && !obAsksInstrument()) return `<div class="ob-group">${obChips('detail', OB_SUBSTYLES[one].map(o => [o, o]), ob.picks.detail[one] || [], one)}</div>`;
         const shown = OB_GENRE_LIST.filter(g => !SHOWN_STYLES || SHOWN_STYLES.includes(g) || ob.picks.styles.includes(g));
         const styles = `${obChips('styles', shown.map(g => [g, g]))}
                 <div id="obSubstyles">${ob.picks.styles.map(s => obMoreHtml('styles', s)).join('')}</div>`;
@@ -6641,7 +6656,7 @@
 
     function obIsBlank(q) {
         const { picks, text } = ob;
-        if (q.key === 'background') return !obAsksInstrument() && !picks.styles.length;
+        if (q.key === 'background') return !obAsksInstrument() && (obOneStyle() ? !(picks.detail[obOneStyle()] || []).length : !picks.styles.length);
         if (q.key === 'level') return !picks.level && !picks.context && !picks.years;
         if (q.key === 'time') return !picks.time;
         return !picks[q.key].length && !text[q.key].trim();
@@ -6665,8 +6680,9 @@
             </ol></div>`;
         } else if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
-            title = q.key === 'background' && !obAsksInstrument() ? 'What style do you play?' : q.title;
-            sub = q.key === 'background' && !obAsksInstrument() ? 'Pick as many as you like, main one first.' : ['strengths', 'trouble', 'goals'].includes(q.key) ? obPickedFor() + ' ' + q.sub : q.sub;
+            const styleQ = q.key === 'background' && !obAsksInstrument();
+            title = styleQ ? (obOneStyle() ? `What kind of ${obOneStyle().toLowerCase()} do you play?` : 'What style do you play?') : q.title;
+            sub = styleQ ? (obOneStyle() ? 'Pick any that fit.' : 'Pick as many as you like, main one first.') : ['strengths', 'trouble', 'goals'].includes(q.key) ? obPickedFor() + ' ' + q.sub : q.sub;
             body = obQuestionHtml(q);
         } else {
             kicker = 'Here’s what we heard';
@@ -6802,6 +6818,8 @@
     function openOnboarding() {
         ob = obLoadState();
         ob.asksInstrument = ob.picks.instrument !== 'guitar';
+        ob.oneStyle = !!SHOWN_STYLES && SHOWN_STYLES.length === 1 && ob.picks.styles.every(st => SHOWN_STYLES.includes(st));
+        if (ob.oneStyle) ob.picks.styles = [SHOWN_STYLES[0]];
         // Returning players (Retake setup) skip the welcome.
         obStep = localStorage.getItem('practiceLabOnboarded') ? 1 : 0;
         obRender();
