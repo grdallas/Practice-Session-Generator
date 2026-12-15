@@ -413,6 +413,9 @@
         .acct-link { background: none; border: none; padding: 0; font-family: var(--font-body); font-size: 0.8rem; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
         .acct-link:hover { color: var(--ink); }
         .acct input:focus-visible, .acct button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        html.signed-in .nav-signin { display: none; }
+        .ob-signin { margin-top: 1.25rem; font-size: 0.9rem; color: var(--ink-light); }
+        .ob-signin .acct-link { font-size: 0.9rem; color: var(--ink); font-weight: 600; }
         .acct-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 0.75rem 1.1rem; font-size: 0.9rem; z-index: 3000; max-width: calc(100% - 2rem); }
         .acct-toast[hidden] { display: none; }
         @media (max-width: 480px) {
@@ -2341,6 +2344,8 @@
         <div class="nav-bar">
             <a href="#" onclick="showView('profile'); return false;">My Profile</a>
             <span class="nav-sep">&middot;</span>
+            <a href="#" class="nav-signin" onclick="accountOpenSignIn(); return false;">Sign In</a>
+            <span class="nav-sep nav-signin">&middot;</span>
             <a href="#" onclick="showView('skills'); return false;">Skills &amp; Goals</a>
             <span class="nav-sep">&middot;</span>
             <a href="#" onclick="showView('settings'); return false;">Settings</a>
@@ -6706,7 +6711,8 @@
                 <li><b>Every session is built for you.</b><span>Your strengths, your trouble spots, your goals.</span></li>
                 <li><b>Each step is one clear challenge.</b><span>Timed, so you always know what you're working on and for how long.</span></li>
                 <li><b>The tools are right there.</b><span>Drone, metronome and changes open inside the step.</span></li>
-            </ol></div>`;
+            </ol></div>
+            <p class="ob-signin">Already have an account? <button type="button" class="acct-link" onclick="obSignIn()">Sign in</button></p>`;
         } else if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
             const styleQ = q.key === 'background' && !obAsksInstrument();
@@ -6937,13 +6943,155 @@
     function accountSet(data) {
         localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ token: data.sessionToken, email: data.email, at: new Date().toISOString() }));
         localStorage.setItem(ACCOUNT_OFFER_KEY, 'done');
+        localStorage.removeItem(ACCOUNT_SYNCED_KEY);
+        document.documentElement.classList.add('signed-in');
         renderProfileAccount();
     }
 
-    function accountSignOut() {
-        localStorage.removeItem(ACCOUNT_KEY);
+    // Signing out stops saving; what's in this browser stays here.
+    function accountSignOut(message) {
+        clearTimeout(accountSaveTimer);
+        [ACCOUNT_KEY, ACCOUNT_SYNCED_KEY, ACCOUNT_DIRTY_KEY].forEach(k => localStorage.removeItem(k));
+        document.documentElement.classList.remove('signed-in');
         renderProfileAccount();
-        accountToast('Signed out.');
+        accountToast(message || 'Signed out.');
+    }
+
+    // ── Saving to the account ──
+    // The same values the Export backup covers (minus the unsaved log draft),
+    // plus the practice plan. Any change to them while signed in is saved a few
+    // seconds later; signing in on another device brings them back.
+    const ACCOUNT_SYNC_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLabDeepMode', 'practiceLabOnboarded', 'practiceLabSetupAnswers', 'practiceLabPlan'];
+    const ACCOUNT_SYNCED_KEY = 'practiceLabAccountSyncedAt'; // server time of the copy this browser has
+    const ACCOUNT_DIRTY_KEY = 'practiceLabAccountUnsaved';   // '1' while a change hasn't reached the account
+    let accountSaveTimer = null;
+    let accountApplying = false;
+
+    (function watchSavedValues() {
+        const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
+        const changed = (store, key) => {
+            if (store !== localStorage || accountApplying || !ACCOUNT_SYNC_KEYS.includes(key) || !accountGet()) return;
+            set.call(localStorage, ACCOUNT_DIRTY_KEY, '1');
+            clearTimeout(accountSaveTimer);
+            accountSaveTimer = setTimeout(accountSave, 2500);
+        };
+        Storage.prototype.setItem = function (key, value) { set.call(this, key, value); changed(this, key); };
+        Storage.prototype.removeItem = function (key) { remove.call(this, key); changed(this, key); };
+    })();
+
+    function accountSnapshot() {
+        const data = {};
+        ACCOUNT_SYNC_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+        return data;
+    }
+
+    async function accountSave() {
+        const account = accountGet();
+        if (!account) return;
+        clearTimeout(accountSaveTimer);
+        try {
+            const res = await accountCall({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot() });
+            localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
+            localStorage.removeItem(ACCOUNT_DIRTY_KEY);
+        } catch (err) {
+            if (err.signedOut) accountSignOut(err.message);
+            // Otherwise the change stays marked unsaved and goes with the next save or visit.
+        }
+    }
+
+    // Replace this browser's copy with the account's, then reload so every page shows it.
+    function accountApply(res) {
+        accountApplying = true;
+        ACCOUNT_SYNC_KEYS.forEach(k => {
+            if (typeof res.data[k] === 'string') localStorage.setItem(k, res.data[k]);
+            else localStorage.removeItem(k);
+        });
+        accountApplying = false;
+        localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
+        localStorage.removeItem(ACCOUNT_DIRTY_KEY);
+        sessionStorage.setItem('practiceLabAccountWelcome', '1');
+        const params = new URLSearchParams(location.search);
+        params.delete('setup');
+        location.replace(location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+    }
+
+    // Right after signing in: bring back what the account has saved, or, for a
+    // new account, save what's in this browser. Returns true if it reloads.
+    async function accountAfterSignIn() {
+        const account = accountGet();
+        try {
+            const res = await accountCall({ action: 'loadAccountData', sessionToken: account.token });
+            if (res.data && Object.keys(res.data).length) { accountApply(res); return true; }
+            if (Object.keys(accountSnapshot()).length) await accountSave();
+        } catch (err) {
+            accountToast(err.message);
+        }
+        return false;
+    }
+
+    // Each visit while signed in: send unsaved changes, or pick up newer ones
+    // saved from another device.
+    async function accountSyncOnLoad() {
+        const account = accountGet();
+        if (!account) return;
+        if (localStorage.getItem(ACCOUNT_DIRTY_KEY)) { accountSave(); return; }
+        try {
+            const res = await accountCall({ action: 'loadAccountData', sessionToken: account.token });
+            const local = Number(localStorage.getItem(ACCOUNT_SYNCED_KEY) || 0);
+            if (res.data && res.updatedAt > local && !localStorage.getItem(ACCOUNT_DIRTY_KEY)) accountApply(res);
+            else if (!res.data && Object.keys(accountSnapshot()).length) accountSave();
+        } catch (err) {
+            if (err.signedOut) accountSignOut(err.message);
+        }
+    }
+
+    // Leaving the page with a change still waiting: send it now.
+    document.addEventListener('visibilitychange', () => {
+        const account = accountGet();
+        if (document.visibilityState !== 'hidden' || !account || !localStorage.getItem(ACCOUNT_DIRTY_KEY)) return;
+        const body = JSON.stringify({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot() });
+        if (body.length > 60000) return; // too big to send on the way out; it goes on the next visit
+        clearTimeout(accountSaveTimer);
+        fetch('https://practice-lab-proxy.gregdallasmusic.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+            .then(r => r.json()).then(res => {
+                if (res.ok) { localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt)); localStorage.removeItem(ACCOUNT_DIRTY_KEY); }
+            }).catch(() => {});
+    });
+
+    // The menu's Sign In.
+    function accountOpenSignIn() {
+        showView('profile');
+        const el = document.getElementById('profileAccount');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const input = el.querySelector('input');
+        if (input) setTimeout(() => input.focus({ preventScroll: true }), 300);
+    }
+
+    // "Already have an account?" on the first setup screen.
+    function obSignIn() {
+        const box = document.createElement('div');
+        document.getElementById('obBody').replaceChildren(box);
+        document.getElementById('obKicker').textContent = 'Welcome back';
+        document.getElementById('obTitle').textContent = 'Sign in';
+        document.getElementById('obSub').style.display = 'none';
+        document.getElementById('obNav').style.display = 'none';
+        const back = () => { document.getElementById('obNav').style.display = ''; obRender(); };
+        renderAccountForm(box, {
+            label: '', title: '',
+            line: 'We’ll email you a 6-digit code. Your setup, goals and log come back with it.',
+            onDone: async () => {
+                box.innerHTML = '<p class="acct-line">Loading your saved setup…</p>';
+                if (await accountAfterSignIn()) return;
+                // A new account with nothing saved yet: carry on with setup.
+                accountToast('Signed in. A few questions and your first session is ready.');
+                back();
+                obGo(1);
+            },
+            onDismiss: back
+        });
+        const dismiss = box.querySelector('[data-act="dismiss"]');
+        if (dismiss) dismiss.textContent = 'Back';
+        box.querySelector('input').focus();
     }
 
     async function accountCall(body) {
@@ -6958,13 +7106,18 @@
         } catch (e) {
             throw new Error('Couldn’t reach Practice Lab. Check your connection and try again.');
         }
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+        if (!res.ok || !data.ok) {
+            const err = new Error(data.error || 'Something went wrong. Try again.');
+            err.signedOut = !!data.signedOut;
+            throw err;
+        }
         return data;
     }
 
     let accountToastTimer = null;
     function accountToast(text) {
         const el = document.getElementById('acctToast');
+        if (!el) { document.addEventListener('DOMContentLoaded', () => accountToast(text), { once: true }); return; }
         el.textContent = text;
         el.hidden = false;
         clearTimeout(accountToastTimer);
@@ -6976,8 +7129,8 @@
         const links = [];
         let body;
         if (step === 'email') {
-            body = `<div class="acct-label">${opts.label}</div>
-                <div class="acct-title">${opts.title}</div>
+            body = `${opts.label ? `<div class="acct-label">${opts.label}</div>` : ''}
+                ${opts.title ? `<div class="acct-title">${opts.title}</div>` : ''}
                 <p class="acct-line">${opts.line}</p>
                 <form class="acct-form" novalidate>
                     <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-label="Your email" value="${escapeHtml(email)}">
@@ -6985,7 +7138,7 @@
                 </form>`;
             if (opts.onDismiss) links.push('<button type="button" class="acct-link" data-act="dismiss">Not now</button>');
         } else {
-            body = `<div class="acct-label">${opts.label}</div>
+            body = `${opts.label ? `<div class="acct-label">${opts.label}</div>` : ''}
                 <div class="acct-title">Check your inbox</div>
                 <p class="acct-line">Enter the 6-digit code sent to <b>${escapeHtml(email)}</b>, or tap the link in that email.</p>
                 <form class="acct-form" novalidate>
@@ -7052,7 +7205,7 @@
         const account = accountGet();
         if (account) {
             el.innerHTML = `<div class="acct-label">Account</div>
-                <p class="acct-line">Signed in as <b>${escapeHtml(account.email)}</b>.</p>
+                <p class="acct-line">Signed in as <b>${escapeHtml(account.email)}</b>. Your setup, goals and log save to your account.</p>
                 <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button></div>`;
             document.getElementById('acctSignOut').addEventListener('click', accountSignOut);
             return;
@@ -7060,7 +7213,9 @@
         renderAccountForm(el, {
             label: 'Account', title: 'Sign in',
             line: 'Sign in, or create a free account with your email.',
-            onDone: address => accountToast('Signed in as ' + address + '.')
+            onDone: async address => {
+                if (!(await accountAfterSignIn())) accountToast('Signed in as ' + address + '.');
+            }
         });
     }
 
@@ -7073,8 +7228,9 @@
         renderAccountForm(el, {
             label: 'Save your setup', title: 'Create a free account',
             line: 'Keep your answers and sessions, on any device.',
-            onDone: address => {
-                el.innerHTML = `<div class="acct-label">Account</div><p class="acct-line">You’re signed in as <b>${escapeHtml(address)}</b>.</p>`;
+            onDone: async address => {
+                if (await accountAfterSignIn()) return;
+                el.innerHTML = `<div class="acct-label">Account</div><p class="acct-line">Saved. You’re signed in as <b>${escapeHtml(address)}</b>.</p>`;
                 setTimeout(() => { el.hidden = true; }, 6000);
             },
             onDismiss: () => { localStorage.setItem(ACCOUNT_OFFER_KEY, 'dismissed'); el.hidden = true; }
@@ -7083,17 +7239,22 @@
 
     // Arriving from the link in the sign-in email.
     (async function finishLinkSignIn() {
+        if (accountGet()) document.documentElement.classList.add('signed-in');
         renderProfileAccount();
+        if (sessionStorage.getItem('practiceLabAccountWelcome')) {
+            sessionStorage.removeItem('practiceLabAccountWelcome');
+            accountToast('Welcome back. Your saved setup is loaded.');
+        }
         const params = new URLSearchParams(location.search);
         const token = params.get('loginToken');
-        if (!token) return;
+        if (!token) { accountSyncOnLoad(); return; }
         params.delete('loginToken');
         history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
         try {
             const data = await accountCall({ action: 'verifyLogin', token });
             accountSet(data);
             document.getElementById('accountOffer').hidden = true;
-            accountToast('Signed in as ' + data.email + '.');
+            if (!(await accountAfterSignIn())) accountToast('Signed in as ' + data.email + '.');
         } catch (err) {
             accountToast(err.message);
         }
