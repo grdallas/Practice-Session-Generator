@@ -395,6 +395,31 @@
             gap: 0.75rem;
         }
 
+        /* ── Account (sign in with an emailed code or link) ── */
+        .acct { border: 2px solid var(--ink); padding: 1.3rem 1.4rem; margin: 0 0 1.75rem; background: var(--paper); }
+        .acct-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 0.35rem; }
+        .acct-title { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; text-transform: uppercase; line-height: 1.05; margin-bottom: 0.35rem; }
+        .acct-line { font-size: 0.92rem; color: var(--ink-light); line-height: 1.5; margin: 0; }
+        .acct-line b { color: var(--ink); }
+        .acct-form { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+        .acct-form input { flex: 1; min-width: 0; padding: 0.65rem 0.75rem; font-family: inherit; font-size: 1rem; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; }
+        .acct-form input.acct-code { flex: 0 1 11rem; font-size: 1.35rem; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+        .acct-btn { background: var(--amber); color: var(--paper); border: none; font-family: var(--font-display); font-weight: 900; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.02em; padding: 0.6rem 1.2rem; cursor: pointer; white-space: nowrap; }
+        .acct-btn:hover:not(:disabled) { background: var(--ink); }
+        .acct-btn:disabled { opacity: 0.6; cursor: wait; }
+        .acct-msg { font-size: 0.85rem; color: var(--red); margin: 0.6rem 0 0; }
+        .acct-msg:empty { display: none; }
+        .acct-links { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: 0.8rem; }
+        .acct-link { background: none; border: none; padding: 0; font-family: var(--font-body); font-size: 0.8rem; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+        .acct-link:hover { color: var(--ink); }
+        .acct input:focus-visible, .acct button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        .acct-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 0.75rem 1.1rem; font-size: 0.9rem; z-index: 3000; max-width: calc(100% - 2rem); }
+        .acct-toast[hidden] { display: none; }
+        @media (max-width: 480px) {
+            .acct-form { flex-direction: column; }
+            .acct-form input.acct-code { flex: none; width: 100%; }
+        }
+
         .generate-btn {
             width: 100%;
             padding: 1.1rem 2rem;
@@ -2476,6 +2501,7 @@
             <div class="session-title" id="sessionTitle"></div>
             <div class="session-meta" id="sessionMeta"></div>
         </div>
+        <div class="acct" id="accountOffer" hidden></div>
         <div class="session-start-row" id="sessionStartRow">
             <button class="start-session-btn" id="startTimerBtn" onclick="timerStart()">▶ Start Session</button>
         </div>
@@ -2768,6 +2794,8 @@
             <p class="tagline">your musical identity</p>
             <div class="divider"></div>
         </div>
+
+        <div class="acct" id="profileAccount"></div>
 
         <!-- About You -->
         <div class="form-section" style="margin-bottom:1.5rem;">
@@ -3310,6 +3338,7 @@
             const session = data.result;
 
             renderSession(session, instrument, primaryFocus, timeLabel);
+            maybeOfferAccount();
             ok = true;
 
         } catch (err) {
@@ -6882,6 +6911,7 @@
         document.getElementById('timeSelect').value = String(p.time);
         document.getElementById('primarySelect').value = p.primaryFocus;
 
+        if (!accountGet() && !localStorage.getItem(ACCOUNT_OFFER_KEY)) localStorage.setItem(ACCOUNT_OFFER_KEY, 'pending');
         closeOnboarding(false);
         showView('main');
         generateSession();
@@ -6892,6 +6922,183 @@
         if (e.key === 'Escape' && document.getElementById('onboarding').classList.contains('open')) closeOnboarding(true);
     });
 
+    // ── Accounts ─────────────────────────────────────────────────────────
+    // Sign in with an emailed 6-digit code (typed where they started, so it
+    // works from a private window) or the link in the same email. The worker
+    // makes the account on first sign-in and returns a session token, kept
+    // here. Nothing syncs to the account yet: that's the next step.
+    const ACCOUNT_KEY = 'practiceLabAccount';
+    const ACCOUNT_OFFER_KEY = 'practiceLabAccountOffer'; // 'pending' after setup, then 'dismissed' or 'done'
+
+    function accountGet() {
+        try { const a = JSON.parse(localStorage.getItem(ACCOUNT_KEY)); return a && a.token ? a : null; } catch (e) { return null; }
+    }
+
+    function accountSet(data) {
+        localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ token: data.sessionToken, email: data.email, at: new Date().toISOString() }));
+        localStorage.setItem(ACCOUNT_OFFER_KEY, 'done');
+        renderProfileAccount();
+    }
+
+    function accountSignOut() {
+        localStorage.removeItem(ACCOUNT_KEY);
+        renderProfileAccount();
+        accountToast('Signed out.');
+    }
+
+    async function accountCall(body) {
+        let res, data = {};
+        try {
+            res = await fetch('https://practice-lab-proxy.gregdallasmusic.workers.dev', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            data = await res.json();
+        } catch (e) {
+            throw new Error('Couldn’t reach Practice Lab. Check your connection and try again.');
+        }
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+        return data;
+    }
+
+    let accountToastTimer = null;
+    function accountToast(text) {
+        const el = document.getElementById('acctToast');
+        el.textContent = text;
+        el.hidden = false;
+        clearTimeout(accountToastTimer);
+        accountToastTimer = setTimeout(() => { el.hidden = true; }, 4500);
+    }
+
+    // The sign-in box: email, then code. opts: label, title, line, onDone(email), onDismiss.
+    function renderAccountForm(el, opts, step = 'email', email = '') {
+        const links = [];
+        let body;
+        if (step === 'email') {
+            body = `<div class="acct-label">${opts.label}</div>
+                <div class="acct-title">${opts.title}</div>
+                <p class="acct-line">${opts.line}</p>
+                <form class="acct-form" novalidate>
+                    <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-label="Your email" value="${escapeHtml(email)}">
+                    <button type="submit" class="acct-btn">Send code</button>
+                </form>`;
+            if (opts.onDismiss) links.push('<button type="button" class="acct-link" data-act="dismiss">Not now</button>');
+        } else {
+            body = `<div class="acct-label">${opts.label}</div>
+                <div class="acct-title">Check your inbox</div>
+                <p class="acct-line">Enter the 6-digit code sent to <b>${escapeHtml(email)}</b>, or tap the link in that email.</p>
+                <form class="acct-form" novalidate>
+                    <input type="text" name="code" class="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">
+                    <button type="submit" class="acct-btn">Sign in</button>
+                </form>`;
+            links.push('<button type="button" class="acct-link" data-act="resend">Send a new code</button>', '<button type="button" class="acct-link" data-act="change">Use a different email</button>');
+        }
+        el.innerHTML = `${body}<p class="acct-msg" role="alert"></p>${links.length ? `<div class="acct-links">${links.join('')}</div>` : ''}`;
+        const form = el.querySelector('form');
+        const input = form.querySelector('input');
+        const button = form.querySelector('button');
+        const msg = el.querySelector('.acct-msg');
+
+        async function sendCode(address) {
+            button.disabled = true;
+            msg.textContent = '';
+            try {
+                await accountCall({ action: 'requestLogin', email: address });
+                renderAccountForm(el, opts, 'code', address);
+                el.querySelector('input').focus();
+            } catch (err) {
+                msg.textContent = err.message;
+                button.disabled = false;
+            }
+        }
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const value = input.value.trim();
+            if (step === 'email') {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { msg.textContent = 'Enter your email address.'; return; }
+                sendCode(value);
+                return;
+            }
+            const code = value.replace(/\D/g, '');
+            if (code.length !== 6) { msg.textContent = 'Enter the 6-digit code from the email.'; return; }
+            button.disabled = true;
+            msg.textContent = '';
+            try {
+                const data = await accountCall({ action: 'verifyLogin', email, code });
+                accountSet(data);
+                opts.onDone(data.email);
+            } catch (err) {
+                msg.textContent = err.message;
+                button.disabled = false;
+                input.select();
+            }
+        });
+        if (step === 'code') input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '').slice(0, 6);
+            if (input.value.length === 6) form.requestSubmit();
+        });
+        el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+            if (b.dataset.act === 'dismiss') opts.onDismiss();
+            if (b.dataset.act === 'change') renderAccountForm(el, opts, 'email', email);
+            if (b.dataset.act === 'resend') { msg.textContent = ''; accountCall({ action: 'requestLogin', email }).then(() => { msg.textContent = ''; accountToast('New code sent.'); }, err => { msg.textContent = err.message; }); }
+        }));
+    }
+
+    function renderProfileAccount() {
+        const el = document.getElementById('profileAccount');
+        if (!el) return;
+        const account = accountGet();
+        if (account) {
+            el.innerHTML = `<div class="acct-label">Account</div>
+                <p class="acct-line">Signed in as <b>${escapeHtml(account.email)}</b>.</p>
+                <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button></div>`;
+            document.getElementById('acctSignOut').addEventListener('click', accountSignOut);
+            return;
+        }
+        renderAccountForm(el, {
+            label: 'Account', title: 'Sign in',
+            line: 'Sign in, or create a free account with your email.',
+            onDone: address => accountToast('Signed in as ' + address + '.')
+        });
+    }
+
+    // After the first session from setup: offer a free account, once.
+    function maybeOfferAccount() {
+        const el = document.getElementById('accountOffer');
+        const show = localStorage.getItem(ACCOUNT_OFFER_KEY) === 'pending' && !accountGet();
+        el.hidden = !show;
+        if (!show) return;
+        renderAccountForm(el, {
+            label: 'Save your setup', title: 'Create a free account',
+            line: 'Keep your answers and sessions, on any device.',
+            onDone: address => {
+                el.innerHTML = `<div class="acct-label">Account</div><p class="acct-line">You’re signed in as <b>${escapeHtml(address)}</b>.</p>`;
+                setTimeout(() => { el.hidden = true; }, 6000);
+            },
+            onDismiss: () => { localStorage.setItem(ACCOUNT_OFFER_KEY, 'dismissed'); el.hidden = true; }
+        });
+    }
+
+    // Arriving from the link in the sign-in email.
+    (async function finishLinkSignIn() {
+        renderProfileAccount();
+        const params = new URLSearchParams(location.search);
+        const token = params.get('loginToken');
+        if (!token) return;
+        params.delete('loginToken');
+        history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+        try {
+            const data = await accountCall({ action: 'verifyLogin', token });
+            accountSet(data);
+            document.getElementById('accountOffer').hidden = true;
+            accountToast('Signed in as ' + data.email + '.');
+        } catch (err) {
+            accountToast(err.message);
+        }
+    })();
+
     // New visitors (no setup on record and no saved profile) get it once; ?setup=1 forces it.
     (function maybeOpenOnboarding() {
         let force = false;
@@ -6901,5 +7108,6 @@
         if (force || (!seen && !hasProfile)) openOnboarding();
     })();
 </script>
+<div class="acct-toast" id="acctToast" role="status" hidden></div>
 </body>
 </html>
