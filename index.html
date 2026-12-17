@@ -110,6 +110,7 @@
 
         .container { max-width: 800px; width: 100%; }
 
+        .site-head { width: 100%; }
         .header {
             text-align: center;
             /* Full-bleed: calc(-50vw + 50%) reaches exactly to the screen edge at
@@ -117,8 +118,9 @@
             margin: -2rem calc(-50vw + 50%) 2rem;
             background: var(--ink);
             color: var(--paper);
-            padding: 1.8rem 2rem 0;
+            padding: 1.1rem 2rem 0;
         }
+        @media (max-width: 600px) { .header { margin-top: -1.25rem; padding: 0.9rem 1.25rem 0; } }
 
         .back-link {
             display: inline-block;
@@ -133,47 +135,64 @@
         }
         .back-link:hover { color: var(--amber); border-bottom-color: var(--amber); }
 
-        .nav-bar {
+        /* Account links: small row, top right of the header */
+        .head-acct {
             display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-wrap: wrap;
-            row-gap: 0.5rem;
-            column-gap: 0.65rem;
+            justify-content: flex-end;
+            gap: 1.4rem;
         }
-        .nav-bar a {
-            font-family: var(--font-body);
-            font-size: 0.7rem;
+        .head-acct a {
+            font-size: 0.8rem;
             font-weight: 600;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            color: rgba(241,234,217,0.6);
+            color: rgba(241,234,217,0.65);
             text-decoration: none;
-            white-space: nowrap;
             border-bottom: 1px solid transparent;
-            transition: all 0.2s;
+            transition: color 0.2s, border-color 0.2s;
         }
-        .nav-bar a:hover { color: var(--paper); border-bottom-color: var(--amber); }
-        .nav-sep { color: rgba(241,234,217,0.25); font-size: 0.7rem; }
+        .head-acct a:hover { color: var(--paper); }
+        .head-acct a.on { color: var(--paper); border-bottom-color: var(--amber); }
 
-        /* Phones: one link per row instead of a wrapping line of dots. */
-        @media (max-width: 640px) {
-            .nav-bar {
-                flex-direction: column;
-                align-items: stretch;
-                row-gap: 0;
-                column-gap: 0;
+        /* Practice pages as ledger tabs; the page you're on is the light tab joined to the page */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.35rem;
+            margin-top: 1.6rem;
+        }
+        .nav-tabs a {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-decoration: none;
+            padding: 0.55rem 1.1rem 0.45rem;
+            color: rgba(241,234,217,0.75);
+            border: 2px solid rgba(241,234,217,0.18);
+            border-bottom: none;
+            transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+        }
+        .nav-tabs a:hover { color: var(--paper); border-color: rgba(241,234,217,0.45); }
+        .nav-tabs a.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+        .nav-tabs a:focus-visible, .head-acct a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+        /* Phones: the tabs slide sideways instead of wrapping */
+        @media (max-width: 760px) {
+            .nav-tabs {
+                justify-content: flex-start;
+                overflow-x: auto;
+                scrollbar-width: none;
+                margin-left: -1.25rem;
+                margin-right: -1.25rem;
+                padding: 0 1.25rem;
             }
-            .nav-sep { display: none; }
-            .nav-bar a {
-                display: block;
-                padding: 0.7rem 0;
-                font-size: 0.78rem;
-                text-align: center;
-                border-bottom: 1px solid rgba(241,234,217,0.12);
-            }
-            .nav-bar a:last-child { border-bottom: none; }
-            .nav-bar a:hover { border-bottom-color: rgba(241,234,217,0.12); color: var(--amber); }
+            .nav-tabs::-webkit-scrollbar { display: none; }
+            .nav-tabs a { font-size: 1.05rem; padding: 0.5rem 0.8rem 0.4rem; }
+            .head-acct { gap: 1.1rem; }
+            .head-acct a { font-size: 0.72rem; }
         }
 
         .title {
@@ -184,7 +203,7 @@
             letter-spacing: 0.005em;
             line-height: 0.92;
             color: var(--paper);
-            margin-bottom: 0.5rem;
+            margin: 0.4rem 0 0;
         }
         .title .accent { color: var(--amber); }
 
@@ -2303,6 +2322,28 @@
 </head>
 <body>
 
+<div class="site-head">
+    <header class="header">
+        <!-- Daily quote removed from the header for now. DAILY_QUOTES and renderDailyQuote()
+             below are still in the script; give any element id="dailyQuote" to bring it back. -->
+        <nav class="head-acct" aria-label="Account">
+            <a href="#" data-view="profile" onclick="showView('profile'); return false;">Profile</a>
+            <a href="#" data-view="settings" onclick="showView('settings'); return false;">Settings</a>
+            <a href="#" class="nav-signin" onclick="accountOpenSignIn(); return false;">Sign In</a>
+        </nav>
+        <h1 class="title">The Practice Lab</h1>
+        <nav class="nav-tabs" aria-label="Pages">
+            <a href="#" data-view="main" onclick="showView('main'); return false;">Session</a>
+            <a href="#" data-view="skills" onclick="showView('skills'); return false;">Skills &amp; Goals</a>
+            <a href="#" data-view="tools" onclick="showView('tools'); return false;">Tools</a>
+            <a href="#" data-view="chords" onclick="showView('chords'); return false;">Chords</a>
+            <a href="#" data-view="plan" onclick="showView('plan'); return false;">Plan</a>
+            <a href="#" data-view="ideas" onclick="showView('ideas'); return false;">Ideas</a>
+            <a href="#" data-view="log" onclick="showView('log'); return false;">Log</a>
+        </nav>
+    </header>
+</div>
+
 <div class="page-wrap" id="view-main">
 <div class="main-col">
 <div class="container">
@@ -2314,32 +2355,6 @@
         <button class="tool-quick-btn" onclick="openSidebarTool('scale-explorer', 'https://grdallas.github.io/guitar-scale-visualizer/', this)" title="Open Scale Explorer">Scale Explorer</button>
     </div>
 
-    <div class="header">
-        <h1 class="title">The Practice Lab</h1>
-        <p class="tagline">an intelligent practice companion for guitar players</p>
-        <!-- Daily quote removed from the header for now. DAILY_QUOTES and renderDailyQuote()
-             below are still in the script; give any element id="dailyQuote" to bring it back. -->
-        <div class="divider"></div>
-        <div class="nav-bar">
-            <a href="#" onclick="showView('profile'); return false;">My Profile</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" class="nav-signin" onclick="accountOpenSignIn(); return false;">Sign In</a>
-            <span class="nav-sep nav-signin">&middot;</span>
-            <a href="#" onclick="showView('skills'); return false;">Skills &amp; Goals</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('settings'); return false;">Settings</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('tools'); return false;">Practice Tools</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('chords'); return false;">Chords</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('plan'); return false;">Practice Plan</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('ideas'); return false;">Idea Vault</a>
-            <span class="nav-sep">&middot;</span>
-            <a href="#" onclick="showView('log'); return false;">Practice Log</a>
-        </div>
-    </div>
 
     <!-- Deep Practice Mode is switched off for now (see DEEP_PRACTICE_ENABLED in the script);
          change display:none to display:flex and flip the flag to bring it back. -->
@@ -2610,7 +2625,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Settings</h1>
             <p class="tagline">configure your experience</p>
             <div class="divider"></div>
@@ -2776,7 +2790,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">My Profile</h1>
             <p class="tagline">your musical identity</p>
             <div class="divider"></div>
@@ -2888,7 +2901,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Skills &amp; Goals</h1>
             <p class="tagline">track your growth</p>
             <div class="divider"></div>
@@ -2974,7 +2986,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Practice Tools</h1>
             <p class="tagline">standalone instruments for focused practice, open any of them anytime</p>
             <div class="divider"></div>
@@ -3013,7 +3024,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Chords</h1>
             <p class="tagline">every shape, every inversion, and somewhere to put them to work</p>
             <div class="divider"></div>
@@ -3075,7 +3085,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Practice Plan</h1>
             <p class="tagline">a two-week arc toward a real goal, not just today's session</p>
             <div class="divider"></div>
@@ -3113,7 +3122,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Idea Vault</h1>
             <p class="tagline">capture a little thing you like before you lose it</p>
             <div class="divider"></div>
@@ -3169,7 +3177,6 @@
     <div class="main-col">
 
         <div class="tool-header" style="margin-bottom:1.5rem;">
-            <a href="#" onclick="showView('main'); return false;" class="back-link" style="display:inline-block; margin-bottom:1rem;">← Back to Generator</a>
             <h1 class="tool-title" style="font-size:clamp(1.6rem,5vw,2.5rem);">Practice Log</h1>
             <p class="tagline">every session and step you've recorded, in one place</p>
             <div class="divider"></div>
@@ -4335,8 +4342,21 @@
         } else {
             main.style.display = 'flex';
         }
+        markNavTab(currentView);
         window.scrollTo(0, 0);
     }
+
+    // Light up the tab (or account link) for the page you're on.
+    function markNavTab(view) {
+        const v = view === 'toolFull' ? 'tools' : view;
+        document.querySelectorAll('.site-head [data-view]').forEach(a => {
+            const on = a.dataset.view === v;
+            a.classList.toggle('on', on);
+            if (on) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+            else a.removeAttribute('aria-current');
+        });
+    }
+    markNavTab('main');
 
     // ── Profile ─────────────────────────────────────────────────────────────
     // ── Settings ─────────────────────────────────────────────────────────────
