@@ -296,6 +296,11 @@
             .hs-key { grid-column: 1 / -1; }
         }
 
+        /* Focus and time share a row: short answers don't need full-width boxes */
+        .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .form-pair .form-row { margin-bottom: 0; }
+        @media (max-width: 560px) { .form-pair { grid-template-columns: 1fr; } }
+
         .form-section {
             border: 2px solid var(--ink);
             padding: 2rem;
@@ -2479,6 +2484,7 @@
                  session form no longer asks. The hidden field still carries it to the AI. -->
             <input type="hidden" id="difficultySlider" value="3">
 
+            <div class="form-pair">
             <div class="form-row">
                 <label for="primarySelect">Primary Focus</label>
                 <select id="primarySelect">
@@ -2503,6 +2509,7 @@
                     <option value="120">2 hours</option>
                     <option value="180">3 hours</option>
                 </select>
+            </div>
             </div>
 
             <div class="form-row">
