@@ -6680,7 +6680,10 @@
 
     function obUpdateNext() {
         const q = OB_QUESTIONS[obStep - 1];
-        document.getElementById('obNext').textContent = q && obIsBlank(q) ? 'Skip →' : 'Next →';
+        const next = document.getElementById('obNext');
+        next.textContent = q && obIsBlank(q) ? 'Skip →' : 'Next →';
+        // The first question has no skip: answer it, or skip the whole setup up top.
+        next.style.visibility = obStep === 1 && q && obIsBlank(q) ? 'hidden' : '';
     }
 
     function obRender() {
