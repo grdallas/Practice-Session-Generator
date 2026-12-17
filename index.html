@@ -414,8 +414,9 @@
         .acct-link:hover { color: var(--ink); }
         .acct input:focus-visible, .acct button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
         html.signed-in .nav-signin { display: none; }
-        .ob-signin { margin-top: 1.25rem; font-size: 0.9rem; color: var(--ink-light); }
-        .ob-signin .acct-link { font-size: 0.9rem; color: var(--ink); font-weight: 600; }
+        .ob-top-actions { display: flex; align-items: center; gap: 1.1rem; }
+        #obSignIn { color: var(--ink); }
+        #obSignIn[hidden] { display: none; }
         .acct-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 0.75rem 1.1rem; font-size: 0.9rem; z-index: 3000; max-width: calc(100% - 2rem); }
         .acct-toast[hidden] { display: none; }
         @media (max-width: 480px) {
@@ -2206,28 +2207,6 @@
             margin-bottom: 1.75rem;
         }
         .ob-card .form-row label { margin-bottom: 0.6rem; }
-        .ob-intro { list-style: none; counter-reset: ob-intro; }
-        .ob-intro li {
-            counter-increment: ob-intro;
-            display: grid;
-            grid-template-columns: 2.25rem 1fr;
-            gap: 0.25rem 0.75rem;
-            padding: 1rem 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .ob-intro li:first-child { padding-top: 0; }
-        .ob-intro li:last-child { border-bottom: none; padding-bottom: 0; }
-        .ob-intro li::before {
-            content: counter(ob-intro);
-            grid-row: span 2;
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 2rem;
-            line-height: 1;
-            color: var(--amber);
-        }
-        .ob-intro b { font-weight: 600; color: var(--ink); }
-        .ob-intro span { font-size: 0.88rem; color: var(--ink-muted); }
         .ob-title.solo { margin-bottom: 1.5rem; }
         .ob-group { margin-bottom: 1.75rem; }
         .ob-label {
@@ -2598,7 +2577,10 @@
     <div class="ob-wrap">
         <div class="ob-top">
             <div class="ob-kicker" id="obKicker">Setup</div>
-            <button type="button" class="ob-skip" id="obSkip" onclick="closeOnboarding(true)">Skip for now</button>
+            <div class="ob-top-actions">
+                <button type="button" class="ob-skip" id="obSignIn" onclick="obSignIn()">Sign in</button>
+                <button type="button" class="ob-skip" id="obSkip" onclick="closeOnboarding(true)">Skip for now</button>
+            </div>
         </div>
         <div class="ob-progress"><div class="ob-progress-fill" id="obProgress"></div></div>
         <h2 class="ob-title" id="obTitle" tabindex="-1"></h2>
@@ -6698,22 +6680,13 @@
 
     function obUpdateNext() {
         const q = OB_QUESTIONS[obStep - 1];
-        document.getElementById('obNext').textContent = obStep === 0 ? 'Let’s go →' : q && obIsBlank(q) ? 'Skip →' : 'Next →';
+        document.getElementById('obNext').textContent = q && obIsBlank(q) ? 'Skip →' : 'Next →';
     }
 
     function obRender() {
         const q = obStep >= 1 && obStep <= OB_LAST_QUESTION ? OB_QUESTIONS[obStep - 1] : null;
         let kicker, title, sub = '', body;
-        if (obStep === 0) {
-            kicker = 'Welcome to The Practice Lab';
-            title = 'Practice with a plan';
-            body = `<div class="ob-card"><ol class="ob-intro">
-                <li><b>Every session is built for you.</b><span>Your strengths, your trouble spots, your goals.</span></li>
-                <li><b>Each step is one clear challenge.</b><span>Timed, so you always know what you're working on and for how long.</span></li>
-                <li><b>The tools are right there.</b><span>Drone, metronome and changes open inside the step.</span></li>
-            </ol></div>
-            <p class="ob-signin">Already have an account? <button type="button" class="acct-link" onclick="obSignIn()">Sign in</button></p>`;
-        } else if (q) {
+        if (q) {
             kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
             const styleQ = q.key === 'background' && !obAsksInstrument();
             title = styleQ ? (obOneStyle() ? `What kind of ${obOneStyle().toLowerCase()} do you play?` : 'What style do you play?') : q.title;
@@ -6734,10 +6707,11 @@
         subEl.style.display = sub ? '' : 'none';
         document.getElementById('obBody').innerHTML = body;
         document.getElementById('obHint').textContent = '';
-        document.getElementById('obBack').hidden = obStep === 0;
+        document.getElementById('obBack').hidden = obStep <= 1;
         document.getElementById('obNext').style.display = obStep > OB_LAST_QUESTION ? 'none' : '';
         document.getElementById('obNav').classList.toggle('done', obStep > OB_LAST_QUESTION);
         document.getElementById('obSkip').style.visibility = obStep <= OB_LAST_QUESTION ? 'visible' : 'hidden';
+        document.getElementById('obSignIn').hidden = obStep > OB_LAST_QUESTION || !!accountGet();
         obUpdateNext();
     }
 
@@ -6843,7 +6817,7 @@
             obPrune();
             obSave();
         }
-        obStep = Math.max(0, Math.min(OB_LAST_QUESTION + 1, obStep + dir));
+        obStep = Math.max(1, Math.min(OB_LAST_QUESTION + 1, obStep + dir));
         if (dir > 0 && obStep >= OB_LAST_QUESTION) obReadAnswers();
         obRender();
         document.getElementById('onboarding').scrollTop = 0;
@@ -6855,8 +6829,7 @@
         ob.asksInstrument = ob.picks.instrument !== 'guitar';
         ob.oneStyle = !!SHOWN_STYLES && SHOWN_STYLES.length === 1 && ob.picks.styles.every(st => SHOWN_STYLES.includes(st));
         if (ob.oneStyle) ob.picks.styles = [SHOWN_STYLES[0]];
-        // Returning players (Retake setup) skip the welcome.
-        obStep = localStorage.getItem('practiceLabOnboarded') ? 1 : 0;
+        obStep = 1; // straight to the first question
         obRender();
         document.getElementById('onboarding').classList.add('open');
         document.body.classList.add('ob-open');
@@ -7075,6 +7048,7 @@
         document.getElementById('obTitle').textContent = 'Sign in';
         document.getElementById('obSub').style.display = 'none';
         document.getElementById('obNav').style.display = 'none';
+        document.getElementById('obSignIn').hidden = true;
         const back = () => { document.getElementById('obNav').style.display = ''; obRender(); };
         renderAccountForm(box, {
             label: '', title: '',
@@ -7085,7 +7059,6 @@
                 // A new account with nothing saved yet: carry on with setup.
                 accountToast('Signed in. A few questions and your first session is ready.');
                 back();
-                obGo(1);
             },
             onDismiss: back
         });
