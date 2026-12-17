@@ -2428,19 +2428,9 @@
                 <input type="text" id="genreOther" placeholder="Enter your genre..." style="display:none; margin-top:0.5rem;">
             </div>
 
-            <div class="form-row">
-                <label>Difficulty</label>
-                <!-- Three buttons over the internal 5-level scale (Foundational..Expert) —
-                     the AI prompt still gets full-fidelity guidance per level (see worker.js
-                     VALID_DIFFICULTIES); this just simplifies what the user picks from.
-                     Developing/Advanced stay reachable via Settings > Default Difficulty. -->
-                <div class="difficulty-btn-group" id="difficultyBtnGroup">
-                    <button type="button" class="difficulty-btn" data-value="1">Just Starting</button>
-                    <button type="button" class="difficulty-btn" data-value="3">Building</button>
-                    <button type="button" class="difficulty-btn" data-value="5">Expert</button>
-                </div>
-                <input type="hidden" id="difficultySlider" value="3">
-            </div>
+            <!-- Level comes from setup (and Settings > Default Difficulty), so the
+                 session form no longer asks. The hidden field still carries it to the AI. -->
+            <input type="hidden" id="difficultySlider" value="3">
 
             <div class="form-row">
                 <label for="primarySelect">Primary Focus</label>
