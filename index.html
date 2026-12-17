@@ -2336,7 +2336,6 @@
             <a href="#" data-view="main" onclick="showView('main'); return false;">Session</a>
             <a href="#" data-view="skills" onclick="showView('skills'); return false;">Skills &amp; Goals</a>
             <a href="#" data-view="tools" onclick="showView('tools'); return false;">Tools</a>
-            <a href="#" data-view="chords" onclick="showView('chords'); return false;">Chords</a>
             <a href="#" data-view="plan" onclick="showView('plan'); return false;">Plan</a>
             <a href="#" data-view="ideas" onclick="showView('ideas'); return false;">Ideas</a>
             <a href="#" data-view="log" onclick="showView('log'); return false;">Log</a>
@@ -3002,12 +3001,28 @@
                 <div class="tool-card-desc">See any scale or mode laid out across the whole fretboard — pick from the list or just type a root and scale name.</div>
                 <div class="tool-card-action">Open →</div>
             </div>
+            <div class="tool-card" id="toolcard-chord-explorer" onclick="openToolFullPage('chord-explorer', CHORD_EXPLORER_URL)">
+                <div class="tool-card-name">Chord Explorer</div>
+                <div class="tool-card-desc">Every voicing and inversion of any chord, anywhere on the neck.</div>
+                <div class="tool-card-action">Open →</div>
+            </div>
+            <div class="tool-card" id="toolcard-arpeggio-explorer" onclick="openToolFullPage('arpeggio-explorer', 'https://grdallas.github.io/arpeggio-explorer/')">
+                <div class="tool-card-name">Arpeggio Explorer</div>
+                <div class="tool-card-desc">Play the chord one note at a time, all over the neck.</div>
+                <div class="tool-card-action">Open →</div>
+            </div>
+            <div class="tool-card" id="toolcard-ii-v-i" onclick="openToolFullPage('ii-v-i', 'https://grdallas.github.io/ii-v-i-trainer/')">
+                <div class="tool-card-name">ii-V-I Trainer</div>
+                <div class="tool-card-desc">The most common move in jazz, in every key.</div>
+                <div class="tool-card-action">Open →</div>
+            </div>
         </div>
 
     </div>
 </div>
 
-<!-- ── Chords View — Chord Explorer inline, plus the other chord tools. Tools
+<!-- ── Chords View — no longer in the menu (its tools moved to Practice Tools, 2026-12-17);
+     kept so it can come back. Chord Explorer inline, plus the other chord tools. Tools
      opened from here use the same full-screen tool page as Practice Tools,
      with its back link pointed back here. ── -->
 <div id="view-chords" style="display:none;" class="page-wrap">
@@ -4221,7 +4236,7 @@
     // the quick-access bar on the main page still uses the lighter-weight
     // floating panel via openSidebarTool above).
     function openToolFullPage(toolId, url) {
-        const names = { 'chord-drone': 'Chord Drone', 'changes': 'Changes', 'metronome': 'Metronome', 'polyrhythm': 'Polyrhythm Trainer', 'scale-explorer': 'Scale Explorer', 'ii-v-i': 'ii-V-I Trainer', 'arpeggio-explorer': 'Arpeggio Explorer' };
+        const names = { 'chord-drone': 'Chord Drone', 'changes': 'Changes', 'metronome': 'Metronome', 'polyrhythm': 'Polyrhythm Trainer', 'scale-explorer': 'Scale Explorer', 'ii-v-i': 'ii-V-I Trainer', 'arpeggio-explorer': 'Arpeggio Explorer', 'chord-explorer': 'Chord Explorer' };
         toolFullReturnView = currentView === 'chords' ? 'chords' : 'tools';
         document.getElementById('toolFullBack').textContent = toolFullReturnView === 'chords' ? '← Back to Chords' : '← Back to Practice Tools';
         document.getElementById('toolFullTitle').textContent = names[toolId] || toolId;
