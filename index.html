@@ -5958,7 +5958,7 @@
     const OB_LEVELS = [
         [1, 'Just starting', 'Learning the basics'],
         [2, 'Finding my feet', 'I can play some songs, with gaps'],
-        [3, 'Comfortable', 'I can hold my own in my style'],
+        [3, 'Comfortable', 'I can hold my own'],
         [4, 'Advanced', 'I can handle most of what comes up'],
         [5, 'Expert', 'I’m after the next challenge']
     ];
@@ -6647,8 +6647,7 @@
                 return `<button type="button" class="ob-chip ob-level${on ? ' active' : ''}" aria-pressed="${on}" data-k="level" data-v="${value}"><b>${name}</b><span>${desc}</span></button>`;
             }).join('')}</div></div>
             <div id="obReveal"${ob.picks.level || ob.picks.context || ob.picks.years ? '' : ' hidden'}>
-                <div class="ob-group"><div class="ob-label">You play as a</div>${obChips('context', OB_CONTEXTS)}</div>
-                <div class="ob-group"><div class="ob-label">Years playing</div>${obChips('years', OB_YEARS)}</div></div>`;
+                <div class="ob-group"><div class="ob-label">You play as a</div>${obChips('context', OB_CONTEXTS)}</div></div>`;
     }
 
     // Says out loud that the list came from their first two answers.
@@ -6678,19 +6677,25 @@
         return !picks[q.key].length && !text[q.key].trim();
     }
 
+    // With one style and guitar only, there's nothing to ask in the first
+    // question, so setup starts at the level question.
+    function obFirstStep() {
+        return obOneStyle() && !obAsksInstrument() ? 2 : 1;
+    }
+
     function obUpdateNext() {
         const q = OB_QUESTIONS[obStep - 1];
         const next = document.getElementById('obNext');
         next.textContent = q && obIsBlank(q) ? 'Skip →' : 'Next →';
         // The first question has no skip: answer it, or skip the whole setup up top.
-        next.style.visibility = obStep === 1 && q && obIsBlank(q) ? 'hidden' : '';
+        next.style.visibility = obStep === obFirstStep() && q && obIsBlank(q) ? 'hidden' : '';
     }
 
     function obRender() {
         const q = obStep >= 1 && obStep <= OB_LAST_QUESTION ? OB_QUESTIONS[obStep - 1] : null;
         let kicker, title, sub = '', body;
         if (q) {
-            kicker = `Question ${obStep} of ${OB_LAST_QUESTION}`;
+            kicker = `Question ${obStep - obFirstStep() + 1} of ${OB_LAST_QUESTION - obFirstStep() + 1}`;
             const styleQ = q.key === 'background' && !obAsksInstrument();
             title = styleQ ? (obOneStyle() ? `What kind of ${obOneStyle().toLowerCase()} do you play?` : 'What style do you play?') : q.title;
             sub = styleQ ? (obOneStyle() ? 'Pick any that fit.' : 'Pick as many as you like, main one first.') : ['strengths', 'trouble', 'goals'].includes(q.key) ? obPickedFor() + ' ' + q.sub : q.sub;
@@ -6701,7 +6706,7 @@
             body = obSummaryHtml();
         }
         document.getElementById('obKicker').textContent = kicker;
-        document.getElementById('obProgress').style.width = (Math.min(obStep, OB_LAST_QUESTION + 1) / (OB_LAST_QUESTION + 1) * 100) + '%';
+        document.getElementById('obProgress').style.width = ((Math.min(obStep, OB_LAST_QUESTION + 1) - obFirstStep() + 1) / (OB_LAST_QUESTION - obFirstStep() + 2) * 100) + '%';
         const titleEl = document.getElementById('obTitle');
         titleEl.textContent = title;
         titleEl.classList.toggle('solo', !sub);
@@ -6710,7 +6715,7 @@
         subEl.style.display = sub ? '' : 'none';
         document.getElementById('obBody').innerHTML = body;
         document.getElementById('obHint').textContent = '';
-        document.getElementById('obBack').hidden = obStep <= 1;
+        document.getElementById('obBack').hidden = obStep <= obFirstStep();
         document.getElementById('obNext').style.display = obStep > OB_LAST_QUESTION ? 'none' : '';
         document.getElementById('obNav').classList.toggle('done', obStep > OB_LAST_QUESTION);
         document.getElementById('obSkip').style.visibility = obStep <= OB_LAST_QUESTION ? 'visible' : 'hidden';
@@ -6820,7 +6825,7 @@
             obPrune();
             obSave();
         }
-        obStep = Math.max(1, Math.min(OB_LAST_QUESTION + 1, obStep + dir));
+        obStep = Math.max(obFirstStep(), Math.min(OB_LAST_QUESTION + 1, obStep + dir));
         if (dir > 0 && obStep >= OB_LAST_QUESTION) obReadAnswers();
         obRender();
         document.getElementById('onboarding').scrollTop = 0;
@@ -6832,7 +6837,8 @@
         ob.asksInstrument = ob.picks.instrument !== 'guitar';
         ob.oneStyle = !!SHOWN_STYLES && SHOWN_STYLES.length === 1 && ob.picks.styles.every(st => SHOWN_STYLES.includes(st));
         if (ob.oneStyle) ob.picks.styles = [SHOWN_STYLES[0]];
-        obStep = 1; // straight to the first question
+        obStep = obFirstStep(); // straight to the first question
+        if (obStep > 1) delete ob.picks.detail[ob.picks.styles[0]]; // no style question, so no sub-style picks
         obRender();
         document.getElementById('onboarding').classList.add('open');
         document.body.classList.add('ob-open');
