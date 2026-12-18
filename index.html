@@ -3595,7 +3595,7 @@
         const list = document.getElementById('planDaysList');
         list.innerHTML = plan.days.map((day, i) => `
             <div class="plan-day-card${day.started ? ' done' : ''}">
-                <span class="plan-day-number">${String(day.day).padStart(2, '0')}</span>
+                <span class="plan-day-number">${escapeHtml(String(day.day).padStart(2, '0'))}</span>
                 <div class="plan-day-info">
                     <div class="plan-day-focus-tag">${escapePlanText(day.primaryFocus)}</div>
                     <div class="plan-day-label">${escapePlanText(day.label)}</div>
@@ -3933,7 +3933,10 @@
         // Make whole card clickable if step has a url. Backing tracks are a real
         // YouTube search, not one of our own embeddable tools — those open in a
         // new tab instead of the floating tool panel.
-        if (step.url) {
+        // Saved sessions come back from storage unchecked, so only open links to
+        // our own tools or a YouTube search; anything else gets no link.
+        const safeUrl = typeof step.url === 'string' && (step.url.startsWith('https://grdallas.github.io/') || step.url.startsWith('https://www.youtube.com/results?'));
+        if (safeUrl) {
             const isBackingTrack = step.url.startsWith('https://www.youtube.com/results?');
             el.classList.add('has-module');
             if (isBackingTrack) el.classList.add('opens-external');
@@ -4141,20 +4144,20 @@
         body.innerHTML = entries.map(entry => {
             const stepsHtml = (entry.steps || []).map((step, si) => {
                 const displayTime = step.actual && step.actual !== '—' ? step.actual : (step.planned || '—');
-                return `<div class="log-step-row" onclick="toggleLogStep(this)" id="logstep-${entry.id}-${si}">
+                return `<div class="log-step-row" onclick="toggleLogStep(this)" id="logstep-${Number(entry.id)}-${si}">
                     <span class="log-step-name">${escapeHtml(step.name)}</span>
-                    <span class="log-step-time" onclick="editLogStepTime(event, ${entry.id}, ${si})" title="Click to edit">${escapeHtml(displayTime)}</span>
+                    <span class="log-step-time" onclick="editLogStepTime(event, ${Number(entry.id)}, ${si})" title="Click to edit">${escapeHtml(displayTime)}</span>
                 </div>${step.instruction ? `<div class="log-step-instruction">${escapeHtml(step.instruction)}</div>` : ''}`;
             }).join('');
 
-            return `<div class="log-entry open" id="cal-entry-${entry.id}">
+            return `<div class="log-entry open" id="cal-entry-${Number(entry.id)}">
                 <div class="log-entry-header" onclick="this.parentElement.classList.toggle('open')">
                     <span class="log-entry-date">${new Date(entry.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
                     <span class="log-entry-title">${escapeHtml(entry.title)}</span>
                     <span class="log-entry-meta">${entry.totalTime !== '—' ? escapeHtml(entry.totalTime) : ''}</span>
-                    <button class="fav-star ${getFavorites().some(f => f.id === entry.id) ? 'starred' : ''}" onclick="toggleFavFromLog(event, ${entry.id})" title="Favorite">★</button>
+                    <button class="fav-star ${getFavorites().some(f => f.id === entry.id) ? 'starred' : ''}" onclick="toggleFavFromLog(event, ${Number(entry.id)})" title="Favorite">★</button>
                     <span class="log-entry-chevron">›</span>
-                    <button class="log-entry-delete" onclick="deleteLogEntry(event, ${entry.id})" title="Delete">✕</button>
+                    <button class="log-entry-delete" onclick="deleteLogEntry(event, ${Number(entry.id)})" title="Delete">✕</button>
                 </div>
                 <div class="log-entry-body">${stepsHtml}</div>
             </div>`;
@@ -4302,16 +4305,16 @@
             const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
             const stepsHtml = (entry.steps || []).map((step, si) =>
                 `<div class="log-step-row" onclick="toggleLogStep(this)">
-                    <span class="log-step-name">${step.name}</span>
-                    <span class="log-step-time">${step.actual !== '—' ? step.actual : step.planned}</span>
-                </div>${step.instruction ? `<div class="log-step-instruction">${step.instruction}</div>` : ''}`
+                    <span class="log-step-name">${escapeHtml(step.name)}</span>
+                    <span class="log-step-time">${escapeHtml(step.actual !== '—' ? step.actual : step.planned)}</span>
+                </div>${step.instruction ? `<div class="log-step-instruction">${escapeHtml(step.instruction)}</div>` : ''}`
             ).join('');
             return `<div class="log-entry" id="fav-entry-${i}">
                 <div class="log-entry-header" onclick="toggleFavEntry(${i})">
                     <span class="log-entry-date">${dateStr}</span>
-                    <span class="log-entry-title">${entry.title}</span>
-                    <span class="log-entry-meta">${entry.totalTime !== '—' ? entry.totalTime : ''}</span>
-                    <button class="fav-star starred" onclick="toggleFavFromLog(event, ${entry.id})" title="Remove from favorites">★</button>
+                    <span class="log-entry-title">${escapeHtml(entry.title)}</span>
+                    <span class="log-entry-meta">${entry.totalTime !== '—' ? escapeHtml(entry.totalTime) : ''}</span>
+                    <button class="fav-star starred" onclick="toggleFavFromLog(event, ${Number(entry.id)})" title="Remove from favorites">★</button>
                     <span class="log-entry-chevron">›</span>
                 </div>
                 <div class="log-entry-body">${stepsHtml}</div>
@@ -4582,7 +4585,7 @@
                     `<button type="button" class="hs-act" onclick="showView('plan')">Plan →</button>`);
             } else {
                 const d = plan.days[next];
-                row('Plan', `Day ${d.day || next + 1} of ${plan.days.length}: ${escapeHtml(d.label || d.focus || '')}`,
+                row('Plan', `Day ${escapeHtml(d.day || next + 1)} of ${plan.days.length}: ${escapeHtml(d.label || d.focus || '')}`,
                     `<button type="button" class="hs-act" onclick="startPlanDay(${next})">Start →</button>`);
             }
         }
@@ -4862,27 +4865,27 @@
         content.innerHTML = `
             <div class="profile-field pick-instrument">
                 <span class="profile-field-label">Instrument</span>
-                <span class="profile-field-value">${p.instrument || '—'}</span>
+                <span class="profile-field-value">${escapeHtml(p.instrument || '—')}</span>
             </div>
             <div class="profile-field pick-genre">
                 <span class="profile-field-label">Genre</span>
-                <span class="profile-field-value">${p.genre || '—'}</span>
+                <span class="profile-field-value">${escapeHtml(p.genre || '—')}</span>
             </div>
             <div class="profile-field">
                 <span class="profile-field-label">Years Playing</span>
-                <span class="profile-field-value">${p.years || '—'}</span>
+                <span class="profile-field-value">${escapeHtml(p.years || '—')}</span>
             </div>
             <div class="profile-field">
                 <span class="profile-field-label">Context</span>
-                <span class="profile-field-value">${p.context || '—'}</span>
+                <span class="profile-field-value">${escapeHtml(p.context || '—')}</span>
             </div>
             ${p.weaknesses ? `<div class="profile-field stacked">
                 <span class="profile-field-label">Weaknesses</span>
-                <span class="profile-field-value long">${p.weaknesses}</span>
+                <span class="profile-field-value long">${escapeHtml(p.weaknesses)}</span>
             </div>` : ''}
             ${p.influences ? `<div class="profile-field stacked">
                 <span class="profile-field-label">Influences</span>
-                <span class="profile-field-value long">${p.influences}</span>
+                <span class="profile-field-value long">${escapeHtml(p.influences)}</span>
             </div>` : ''}`;
         document.getElementById('profileReadView').classList.add('visible');
         document.getElementById('profileEditView').classList.add('hidden');
@@ -4904,7 +4907,7 @@
         wrap.innerHTML = PRACTICE_CATEGORIES.map(cat => `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <label style="font-size:0.85rem; color:var(--ink-light); flex:1;">${escapeHtml(cat)}</label>
-                <input type="number" min="0" step="5" data-category="${escapeHtml(cat)}" class="weekly-goal-input" value="${goals[cat] || ''}" placeholder="0" style="width:70px; padding:0.35rem 0.5rem; border:1px solid var(--border); background:var(--paper); font-family:inherit; font-size:0.82rem;">
+                <input type="number" min="0" step="5" data-category="${escapeHtml(cat)}" class="weekly-goal-input" value="${escapeHtml(goals[cat] || '')}" placeholder="0" style="width:70px; padding:0.35rem 0.5rem; border:1px solid var(--border); background:var(--paper); font-family:inherit; font-size:0.82rem;">
                 <span style="font-size:0.72rem;color:var(--ink-muted); width:24px;">min</span>
             </div>
         `).join('');
@@ -4973,7 +4976,7 @@
                 <div class="weekly-goal-row">
                     <div class="weekly-goal-row-top">
                         <span class="weekly-goal-cat">${escapeHtml(cat)}</span>
-                        <span class="weekly-goal-nums">${done}m / ${target}m</span>
+                        <span class="weekly-goal-nums">${done}m / ${escapeHtml(target)}m</span>
                     </div>
                     <div class="weekly-goal-bar-track">
                         <div class="weekly-goal-bar-fill ${done >= target ? 'met' : ''}" style="width:${pct}%"></div>
@@ -4994,7 +4997,7 @@
         }
         el.innerHTML = goals.map((g, i) => `
             <div style="display:flex;align-items:flex-start;gap:0.6rem;padding:0.65rem 0.8rem;margin-bottom:0.75rem;border:1px solid var(--paper-dark);background:var(--paper);">
-                <span style="font-size:0.85rem;line-height:1.5;flex:1;color:var(--ink-light);">${g}</span>
+                <span style="font-size:0.85rem;line-height:1.5;flex:1;color:var(--ink-light);">${escapeHtml(g)}</span>
                 <button onclick="deleteGoal(${i})" style="background:none;border:none;color:var(--border);font-size:0.65rem;cursor:pointer;margin-top:2px;transition:color 0.15s;flex-shrink:0;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--border)'">✕</button>
             </div>`).join('');
     }
@@ -5029,15 +5032,15 @@
         el.innerHTML = skills.map((cat, ci) => `
             <div style="margin-bottom:1rem;border:1px solid var(--paper-dark);">
                 <div style="display:flex;align-items:center;gap:0.5rem;padding:0.6rem 0.9rem;background:var(--paper-dark);border-bottom:1px solid var(--border);">
-                    <span style="font-family: var(--font-body);font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);flex:1;">${cat.name}</span>
-                    <button class="suggest-trigger-btn" onclick="openSuggestPopover(event, ${ci}, '${cat.name.replace(/'/g, '')}')">+ Suggest</button>
+                    <span style="font-family: var(--font-body);font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);flex:1;">${escapeHtml(cat.name)}</span>
+                    <button class="suggest-trigger-btn" data-cat="${escapeHtml(cat.name)}" onclick="openSuggestPopover(event, ${ci}, this.dataset.cat)">+ Suggest</button>
                     <button onclick="deleteSkillCategory(${ci})" style="background:none;border:none;color:var(--border);font-size:0.65rem;cursor:pointer;transition:color 0.15s;margin-left:0.25rem;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--border)'">✕</button>
                 </div>
                 <div style="padding:0.4rem 0.9rem;">
                     ${cat.items.map((item, ii) => `
                     <div style="display:flex;align-items:center;gap:0.6rem;padding:0.3rem 0;border-bottom:1px solid rgba(200,184,154,0.25);">
                         <button onclick="cycleSkillStatus(${ci},${ii})" style="width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border);background:var(--paper);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.7rem;flex-shrink:0;transition:all 0.15s;${item.status==='working'?'border-color:var(--amber);background:rgba(196,83,28,0.15);':item.status==='mastered'?'border-color:var(--green);background:var(--green);color:white;':''}">${statusIcon(item.status)}</button>
-                        <span style="font-size:0.82rem;color:var(--ink-light);flex:1;${item.status==='mastered'?'text-decoration:line-through;color:var(--ink-muted);':''}">${item.name}</span>
+                        <span style="font-size:0.82rem;color:var(--ink-light);flex:1;${item.status==='mastered'?'text-decoration:line-through;color:var(--ink-muted);':''}">${escapeHtml(item.name)}</span>
                         <button onclick="deleteSkillItem(${ci},${ii})" style="background:none;border:none;color:var(--border);font-size:0.65rem;cursor:pointer;transition:color 0.15s;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--border)'">✕</button>
                     </div>`).join('')}
                 </div>
@@ -5156,8 +5159,8 @@
 
             body.innerHTML = filtered.map((s, i) => `
                 <div class="suggest-item">
-                    <input type="checkbox" id="suggest-${i}" value="${s.replace(/"/g, '&quot;')}">
-                    <label for="suggest-${i}" class="suggest-item-text" style="cursor:pointer;">${s}</label>
+                    <input type="checkbox" id="suggest-${i}" value="${escapeHtml(s)}">
+                    <label for="suggest-${i}" class="suggest-item-text" style="cursor:pointer;">${escapeHtml(s)}</label>
                 </div>`).join('');
         } catch(e) {
             body.innerHTML = '<div class="suggest-loading"></div>';
@@ -6142,12 +6145,12 @@
                     <div class="log-section-body" style="padding:0.75rem;">
                         ${items.map(i => `
                             <div class="idea-card">
-                                <button class="idea-card-play" onclick="ideaTogglePlay(${i.id})" id="ideaPlayBtn-${i.id}">▶</button>
+                                <button class="idea-card-play" onclick="ideaTogglePlay(${Number(i.id)})" id="ideaPlayBtn-${Number(i.id)}">▶</button>
                                 <div class="idea-card-info">
                                     <div class="idea-card-name">${escapeHtml(i.name)}</div>
                                     <div class="idea-card-meta">${formatTime(i.duration || 0)} · ${new Date(i.createdAt).toLocaleDateString()}</div>
                                 </div>
-                                <button class="idea-card-delete" onclick="ideaDelete(${i.id})" title="Delete">✕</button>
+                                <button class="idea-card-delete" onclick="ideaDelete(${Number(i.id)})" title="Delete">✕</button>
                             </div>
                         `).join('')}
                     </div>
