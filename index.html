@@ -695,6 +695,11 @@
             margin-bottom: 0.75rem;
         }
 
+        .step-msg {
+            margin: 0.6rem 0 0; padding: 0.55rem 0.75rem;
+            border-left: 3px solid var(--red); background: var(--paper-dark);
+            font-size: 0.85rem; line-height: 1.45; color: var(--ink);
+        }
         .step-footer {
             display: flex;
             align-items: center;
@@ -3609,6 +3614,28 @@
         loadPlanUI();
     }
 
+    // What to tell someone when an AI request fails: the worker's own message
+    // (e.g. the daily limit) when there is one, else a plain connection hint.
+    function aiErrorText(err) {
+        if (!err || err instanceof TypeError || err instanceof SyntaxError) return 'Couldn’t reach Practice Lab. Check your connection and try again.';
+        return err.message || 'Something went wrong. Try again.';
+    }
+
+    // A short note under a step's buttons, for a Swap or Easier/Harder that failed.
+    function showStepMessage(stepEl, text) {
+        if (!stepEl) { accountToast(text); return; }
+        let el = stepEl.querySelector('.step-msg');
+        if (!el) {
+            el = document.createElement('p');
+            el.className = 'step-msg';
+            el.setAttribute('role', 'status');
+            stepEl.appendChild(el);
+        }
+        el.textContent = text;
+        clearTimeout(el._hide);
+        el._hide = setTimeout(() => el.remove(), 12000);
+    }
+
     async function adjustDifficulty(index, direction, btn) {
         const instrument = currentInstrument;
         const primaryFocus = currentPrimaryFocus;
@@ -3636,7 +3663,7 @@
             });
 
             const data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || "Adjustment request failed");
+            if (!response.ok || !data.ok) throw new Error(data.error || "Couldn’t change this step. Try again.");
             const newStep = data.result;
 
             currentSession.steps[index] = newStep;
@@ -3662,6 +3689,7 @@
             console.error(err);
             if (stepEl) stepEl.querySelectorAll('button').forEach(b => b.disabled = false);
             btn.textContent = originalText;
+            showStepMessage(stepEl, aiErrorText(err));
         }
     }
 
@@ -3693,7 +3721,7 @@
             });
 
             const data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || "Swap request failed");
+            if (!response.ok || !data.ok) throw new Error(data.error || "Couldn’t swap this step. Try again.");
             const newStep = data.result;
 
             currentSession.steps[index] = newStep;
@@ -3718,6 +3746,7 @@
 
         } catch (err) {
             console.error(err);
+            showStepMessage(document.querySelector(`.tool-step[data-index="${index}"]`), aiErrorText(err));
         } finally {
             btn.disabled = false;
             btn.classList.remove('spinning');
@@ -5112,7 +5141,8 @@
                     <label for="suggest-${i}" class="suggest-item-text" style="cursor:pointer;">${s}</label>
                 </div>`).join('');
         } catch(e) {
-            body.innerHTML = '<div class="suggest-loading">Something went wrong — try again.</div>';
+            body.innerHTML = '<div class="suggest-loading"></div>';
+            body.firstChild.textContent = aiErrorText(e);
             console.error(e);
         }
     }
@@ -5164,7 +5194,7 @@
             renderGoals();
         } catch(e) {
             console.error('seedGoals error:', e);
-            alert('Error: ' + e.message);
+            accountToast(aiErrorText(e));
         } finally {
             if (btn) { btn.disabled = false; btn.textContent = '◆ Generate goals with AI'; }
         }
@@ -5196,7 +5226,7 @@
             if (toast) { toast.textContent = `Added ${newCats.length} skill categories ✓`; toast.classList.add('visible'); setTimeout(() => { toast.classList.remove('visible'); toast.textContent = 'Session saved ✓'; }, 2500); }
         } catch(e) {
             console.error('seedSkills error:', e);
-            alert('Error: ' + e.message);
+            accountToast(aiErrorText(e));
         } finally {
             if (btn) { btn.disabled = false; btn.textContent = '◆ Generate skill categories with AI'; }
         }
