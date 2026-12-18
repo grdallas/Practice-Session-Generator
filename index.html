@@ -2004,7 +2004,7 @@
         }
         .log-layout-grid {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 1.5rem;
             margin-bottom: 1.5rem;
         }
@@ -2016,7 +2016,7 @@
         @media (min-width: 1000px) {
             #view-log .main-col { max-width: 1200px; }
             .log-layout-grid {
-                grid-template-columns: 1.6fr 1fr;
+                grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
                 align-items: start;
             }
         }
@@ -2047,6 +2047,10 @@
             transition: all 0.15s;
         }
         .cal-nav-btn:hover { border-color: var(--amber); color: var(--amber); }
+        @media (max-width: 480px) {
+            .calendar-header { gap: 0.5rem; }
+            .calendar-month-label { min-width: 0; flex: 1; }
+        }
         .cal-weekdays {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
