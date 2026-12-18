@@ -7224,15 +7224,30 @@
     // seconds later; signing in on another device brings them back.
     const ACCOUNT_SYNC_KEYS = ['practiceLabProfile', 'practiceLabGoals', 'practiceLabSkills', 'customInstructions', 'practiceLabSettings', 'practiceLabLikedSteps', 'practiceLabFavorites', 'practiceLabWeeklyGoals', 'practiceLog', 'practiceLabDeepMode', 'practiceLabOnboarded', 'practiceLabSetupAnswers', 'practiceLabPlan'];
     const ACCOUNT_SYNCED_KEY = 'practiceLabAccountSyncedAt'; // server time of the copy this browser has
-    const ACCOUNT_DIRTY_KEY = 'practiceLabAccountUnsaved';   // '1' while a change hasn't reached the account
+    const ACCOUNT_DIRTY_KEY = 'practiceLabAccountUnsaved';   // list of the keys changed here that haven't reached the account
+    // Lists of entries with ids: when two devices both changed one, keep the entries from both.
+    const ACCOUNT_MERGE_LISTS = ['practiceLog', 'practiceLabFavorites'];
     let accountSaveTimer = null;
     let accountApplying = false;
+    let accountChanges = 0;      // counts changes, so a change made during a save isn't marked saved
+    let accountSaving = false, accountSaveAgain = false;
+    let accountLastCheck = 0;
+
+    function accountDirtyKeys() {
+        const v = localStorage.getItem(ACCOUNT_DIRTY_KEY);
+        if (!v) return [];
+        try { const a = JSON.parse(v); if (Array.isArray(a)) return a; } catch (e) {}
+        return ACCOUNT_SYNC_KEYS.slice(); // the older '1' marker: treat everything as changed
+    }
 
     (function watchSavedValues() {
         const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
         const changed = (store, key) => {
             if (store !== localStorage || accountApplying || !ACCOUNT_SYNC_KEYS.includes(key) || !accountGet()) return;
-            set.call(localStorage, ACCOUNT_DIRTY_KEY, '1');
+            const keys = accountDirtyKeys();
+            if (!keys.includes(key)) keys.push(key);
+            set.call(localStorage, ACCOUNT_DIRTY_KEY, JSON.stringify(keys));
+            accountChanges++;
             clearTimeout(accountSaveTimer);
             accountSaveTimer = setTimeout(accountSave, 2500);
         };
@@ -7246,28 +7261,89 @@
         return data;
     }
 
+    // Another device saved since this browser's copy: start from the account's
+    // copy and lay this browser's unsaved changes over it.
+    function accountMerge(server, dirty) {
+        const merged = { ...(server || {}) };
+        const local = accountSnapshot();
+        dirty.forEach(k => {
+            if (!(k in local)) { delete merged[k]; return; }
+            if (ACCOUNT_MERGE_LISTS.includes(k) && typeof merged[k] === 'string') {
+                try {
+                    const mine = JSON.parse(local[k]), theirs = JSON.parse(merged[k]);
+                    if (Array.isArray(mine) && Array.isArray(theirs)) {
+                        const ids = new Set(mine.map(e => e && e.id));
+                        const extra = theirs.filter(e => e && e.id != null && !ids.has(e.id));
+                        let list = mine.concat(extra);
+                        if (k === 'practiceLog') list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                        merged[k] = JSON.stringify(list);
+                        return;
+                    }
+                } catch (e) {}
+            }
+            merged[k] = local[k];
+        });
+        return merged;
+    }
+
+    function accountWriteLocal(data) {
+        accountApplying = true;
+        ACCOUNT_SYNC_KEYS.forEach(k => {
+            if (typeof data[k] === 'string') localStorage.setItem(k, data[k]);
+            else localStorage.removeItem(k);
+        });
+        accountApplying = false;
+    }
+
+    // Reload so every page shows what came from the other device, unless a
+    // step timer is running: then it shows on the next visit.
+    function accountReloadForMerge() {
+        if (timerInterval) return;
+        sessionStorage.setItem('practiceLabAccountMerged', '1');
+        location.reload();
+    }
+
+    // The save names the copy it was built on (baseUpdatedAt). If another
+    // device saved since, the worker refuses it; then merge and try again.
     async function accountSave() {
         const account = accountGet();
         if (!account) return;
         clearTimeout(accountSaveTimer);
+        if (accountSaving) { accountSaveAgain = true; return; }
+        accountSaving = true;
+        let merged = false;
         try {
-            const res = await accountCall({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot() });
-            localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
-            localStorage.removeItem(ACCOUNT_DIRTY_KEY);
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const changesAtStart = accountChanges;
+                const base = Number(localStorage.getItem(ACCOUNT_SYNCED_KEY) || 0);
+                let res;
+                try {
+                    res = await accountCall({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot(), baseUpdatedAt: base });
+                } catch (err) {
+                    if (!err.conflict) throw err;
+                    const latest = await accountCall({ action: 'loadAccountData', sessionToken: account.token });
+                    accountWriteLocal(accountMerge(latest.data, accountDirtyKeys()));
+                    localStorage.setItem(ACCOUNT_SYNCED_KEY, String(latest.updatedAt));
+                    merged = true;
+                    continue;
+                }
+                localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
+                if (accountChanges === changesAtStart) localStorage.removeItem(ACCOUNT_DIRTY_KEY);
+                break;
+            }
         } catch (err) {
             if (err.signedOut) accountSignOut(err.message);
             // Otherwise the change stays marked unsaved and goes with the next save or visit.
+        } finally {
+            accountSaving = false;
         }
+        if (accountSaveAgain) { accountSaveAgain = false; accountSaveTimer = setTimeout(accountSave, 1000); }
+        else if (merged) accountReloadForMerge();
     }
 
     // Replace this browser's copy with the account's, then reload so every page shows it.
     function accountApply(res) {
-        accountApplying = true;
-        ACCOUNT_SYNC_KEYS.forEach(k => {
-            if (typeof res.data[k] === 'string') localStorage.setItem(k, res.data[k]);
-            else localStorage.removeItem(k);
-        });
-        accountApplying = false;
+        accountWriteLocal(res.data);
         localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
         localStorage.removeItem(ACCOUNT_DIRTY_KEY);
         sessionStorage.setItem('practiceLabAccountWelcome', '1');
@@ -7290,32 +7366,45 @@
         return false;
     }
 
-    // Each visit while signed in: send unsaved changes, or pick up newer ones
-    // saved from another device.
+    // Each visit, and each return to the tab, while signed in: send unsaved
+    // changes (merging if another device saved meanwhile), or pick up newer
+    // ones saved from another device.
     async function accountSyncOnLoad() {
         const account = accountGet();
         if (!account) return;
+        accountLastCheck = Date.now();
         if (localStorage.getItem(ACCOUNT_DIRTY_KEY)) { accountSave(); return; }
         try {
             const res = await accountCall({ action: 'loadAccountData', sessionToken: account.token });
             const local = Number(localStorage.getItem(ACCOUNT_SYNCED_KEY) || 0);
-            if (res.data && res.updatedAt > local && !localStorage.getItem(ACCOUNT_DIRTY_KEY)) accountApply(res);
+            if (res.data && res.updatedAt > local && !localStorage.getItem(ACCOUNT_DIRTY_KEY) && !timerInterval) accountApply(res);
             else if (!res.data && Object.keys(accountSnapshot()).length) accountSave();
         } catch (err) {
             if (err.signedOut) accountSignOut(err.message);
         }
     }
 
-    // Leaving the page with a change still waiting: send it now.
     document.addEventListener('visibilitychange', () => {
         const account = accountGet();
-        if (document.visibilityState !== 'hidden' || !account || !localStorage.getItem(ACCOUNT_DIRTY_KEY)) return;
-        const body = JSON.stringify({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot() });
+        if (!account) return;
+        // Back on the tab (a phone tab can sit for days): check for newer data, at most every 30 seconds.
+        if (document.visibilityState === 'visible') {
+            if (Date.now() - accountLastCheck > 30000) accountSyncOnLoad();
+            return;
+        }
+        // Leaving the page with a change still waiting: send it now. If another
+        // device saved since, the worker refuses it and it merges on the next visit.
+        if (!localStorage.getItem(ACCOUNT_DIRTY_KEY) || accountSaving) return;
+        const changesAtStart = accountChanges;
+        const body = JSON.stringify({ action: 'saveAccountData', sessionToken: account.token, data: accountSnapshot(), baseUpdatedAt: Number(localStorage.getItem(ACCOUNT_SYNCED_KEY) || 0) });
         if (body.length > 60000) return; // too big to send on the way out; it goes on the next visit
         clearTimeout(accountSaveTimer);
         fetch('https://practice-lab-proxy.gregdallasmusic.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
             .then(r => r.json()).then(res => {
-                if (res.ok) { localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt)); localStorage.removeItem(ACCOUNT_DIRTY_KEY); }
+                if (res.ok) {
+                    localStorage.setItem(ACCOUNT_SYNCED_KEY, String(res.updatedAt));
+                    if (accountChanges === changesAtStart) localStorage.removeItem(ACCOUNT_DIRTY_KEY);
+                }
             }).catch(() => {});
     });
 
@@ -7466,6 +7555,7 @@
         if (!res.ok || !data.ok) {
             const err = new Error(data.error || 'Something went wrong. Try again.');
             err.signedOut = !!data.signedOut;
+            err.conflict = !!data.conflict;
             throw err;
         }
         return data;
@@ -7642,6 +7732,10 @@
         if (sessionStorage.getItem('practiceLabAccountWelcome')) {
             sessionStorage.removeItem('practiceLabAccountWelcome');
             accountToast('Welcome back. Your saved setup is loaded.');
+        }
+        if (sessionStorage.getItem('practiceLabAccountMerged')) {
+            sessionStorage.removeItem('practiceLabAccountMerged');
+            accountToast('Brought in changes from your other device.');
         }
         const params = new URLSearchParams(location.search);
         const token = params.get('loginToken');
