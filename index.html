@@ -539,6 +539,11 @@
         .acct-links { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: 0.8rem; }
         .acct-link { background: none; border: none; padding: 0; font-family: var(--font-body); font-size: 0.8rem; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
         .acct-link:hover { color: var(--ink); }
+        .acct .acct-check { display: flex; align-items: center; gap: 0.55rem; margin: 0.9rem 0 0; font-family: var(--font-body); font-size: 0.9rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--ink); cursor: pointer; }
+        .acct-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--red); margin: 0; }
+        .acct-del-row { display: flex; align-items: center; gap: 1.2rem; margin-top: 1rem; flex-wrap: wrap; }
+        .acct-btn.danger { background: var(--red); }
+        .acct-btn.danger:hover:not(:disabled) { background: var(--ink); }
         .acct input:focus-visible, .acct button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
         html.signed-in .nav-signin { display: none; }
         .ob-top-actions { display: flex; align-items: center; gap: 1.1rem; }
@@ -7489,8 +7494,9 @@
         if (account) {
             el.innerHTML = `<div class="acct-label">Account</div>
                 <p class="acct-line">Signed in as <b>${escapeHtml(account.email)}</b>. Your setup, goals and log save to your account.</p>
-                <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button></div>`;
-            document.getElementById('acctSignOut').addEventListener('click', accountSignOut);
+                <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button><button type="button" class="acct-link" id="acctDelete">Delete my account</button></div>`;
+            document.getElementById('acctSignOut').addEventListener('click', () => accountSignOut());
+            document.getElementById('acctDelete').addEventListener('click', () => renderDeleteAccount(el, account));
             return;
         }
         renderAccountForm(el, {
@@ -7501,6 +7507,46 @@
             }
         });
     }
+
+    // Profile > Delete my account: confirm, then erase the account on the server.
+    // What's saved in this browser stays unless they tick the box.
+    function renderDeleteAccount(el, account) {
+        el.innerHTML = `<div class="acct-label">Delete your account</div>
+            <p class="acct-line">This erases <b>${escapeHtml(account.email)}</b> and everything saved to it: your setup, goals, plan and log. It can’t be undone.</p>
+            <label class="acct-check"><input type="checkbox" id="acctDelLocal"> Also erase everything saved in this browser</label>
+            <p class="acct-msg" id="acctDelMsg"></p>
+            <div class="acct-del-row"><button type="button" class="acct-btn danger" id="acctDelGo">Delete my account</button><button type="button" class="acct-link" id="acctDelCancel">Cancel</button></div>`;
+        document.getElementById('acctDelCancel').addEventListener('click', renderProfileAccount);
+        const go = document.getElementById('acctDelGo');
+        go.focus();
+        go.addEventListener('click', async () => {
+            const wipe = document.getElementById('acctDelLocal').checked;
+            const msg = document.getElementById('acctDelMsg');
+            go.disabled = true; go.textContent = 'Deleting…'; msg.textContent = '';
+            clearTimeout(accountSaveTimer);
+            try {
+                await accountCall({ action: 'deleteAccount', sessionToken: account.token });
+            } catch (err) {
+                if (err.signedOut) { accountSignOut(err.message); return; }
+                msg.textContent = err.message;
+                go.disabled = false; go.textContent = 'Delete my account';
+                return;
+            }
+            if (wipe) {
+                localStorage.clear();
+                sessionStorage.setItem('practiceLabDeleted', '1');
+                location.reload();
+                return;
+            }
+            accountSignOut('Your account is deleted. What’s saved in this browser is still here.');
+        });
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem('practiceLabDeleted')) {
+            sessionStorage.removeItem('practiceLabDeleted');
+            accountToast('Your account and everything in this browser are deleted.');
+        }
+    });
 
     // After the first session from setup: offer a free account, once.
     function maybeOfferAccount() {
