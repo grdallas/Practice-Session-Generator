@@ -154,6 +154,60 @@
         .head-acct a:hover { color: var(--paper); }
         .head-acct a.on { color: var(--paper); border-bottom-color: var(--amber); }
 
+        /* Feedback: header link, per-step flag, and the form */
+        .flag-btn {
+            background: none; border: none; cursor: pointer; padding: 0 0.5rem; min-height: 32px; min-width: 32px; justify-content: center;
+            color: var(--ink-muted); display: inline-flex; align-items: center; gap: 0.25rem;
+            font-family: var(--font-body); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
+            transition: color 0.15s;
+        }
+        .flag-btn:hover { color: var(--red); }
+        .flag-btn.sent { color: var(--green); cursor: default; }
+        .fb-dialog {
+            border: 2px solid var(--ink); border-radius: 0; padding: 0;
+            width: min(480px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+            background: var(--paper); color: var(--ink);
+        }
+        .fb-dialog::backdrop { background: rgba(23,21,18,0.55); }
+        .fb-dialog[open] { margin: auto; }
+        .fb-dialog [hidden] { display: none !important; }
+        .fb-dialog form { padding: 1.4rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
+        .fb-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+        .fb-dialog h2 {
+            font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; line-height: 1;
+            text-transform: uppercase; margin: 0;
+        }
+        .fb-x { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--ink-muted); padding: 0 0.2rem; }
+        .fb-x:hover { color: var(--ink); }
+        .fb-step { border-left: 3px solid var(--amber); padding: 0.35rem 0.75rem; background: var(--paper-dark); font-size: 0.85rem; color: var(--ink-light); }
+        .fb-step strong { display: block; color: var(--ink); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .fb-kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .fb-kinds button {
+            background: none; border: 1px solid var(--border); color: var(--ink-light); cursor: pointer;
+            font-family: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: 0;
+        }
+        .fb-kinds button:hover { border-color: var(--ink); color: var(--ink); }
+        .fb-kinds button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+        .fb-dialog textarea, .fb-dialog input[type=email] {
+            width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; color: var(--ink);
+            background: #fbf7ee; border: 1px solid var(--border); border-radius: 0; padding: 0.65rem 0.75rem;
+        }
+        .fb-dialog textarea { min-height: 7.5rem; resize: vertical; }
+        .fb-dialog textarea:focus, .fb-dialog input:focus { outline: 2px solid var(--amber); outline-offset: -1px; border-color: var(--amber); }
+        .fb-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); margin-bottom: 0.35rem; display: block; }
+        .fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .fb-who { font-size: 0.8rem; color: var(--ink-muted); }
+        .fb-send {
+            background: var(--amber); color: #fff; border: none; border-radius: 0; cursor: pointer;
+            font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.03em;
+            padding: 0.6rem 1.4rem;
+        }
+        .fb-send:disabled { opacity: 0.5; cursor: default; }
+        .fb-err { color: var(--red); font-size: 0.85rem; margin: 0; }
+        .fb-done { padding: 2rem 1.5rem; text-align: center; }
+        .fb-done h2 { margin-bottom: 0.5rem; }
+        .fb-done p { margin: 0 0 1.2rem; color: var(--ink-light); }
+
         /* Practice pages as ledger tabs; the page you're on is the light tab joined to the page */
         .nav-tabs {
             display: flex;
@@ -2378,6 +2432,7 @@
         <!-- Daily quote removed from the header for now. DAILY_QUOTES and renderDailyQuote()
              below are still in the script; give any element id="dailyQuote" to bring it back. -->
         <nav class="head-acct" aria-label="Account">
+            <a href="#" class="nav-feedback" onclick="openFeedback(); return false;">Feedback</a>
             <a href="#" data-view="profile" onclick="showView('profile'); return false;">Profile</a>
             <a href="#" data-view="settings" onclick="showView('settings'); return false;">Settings</a>
             <a href="#" class="nav-signin" onclick="accountOpenSignIn(); return false;">Sign In</a>
@@ -2393,6 +2448,40 @@
         </nav>
     </header>
 </div>
+
+<dialog class="fb-dialog" id="fbDialog" aria-labelledby="fbTitle">
+    <form id="fbForm" method="dialog" novalidate>
+        <div class="fb-head">
+            <h2 id="fbTitle">Send feedback</h2>
+            <button type="button" class="fb-x" aria-label="Close" onclick="closeFeedback()">×</button>
+        </div>
+        <div class="fb-step" id="fbStep" hidden></div>
+        <div class="fb-kinds" id="fbKinds" role="group" aria-label="What kind of feedback">
+            <button type="button" data-kind="broken" aria-pressed="false">Something’s broken</button>
+            <button type="button" data-kind="confusing" aria-pressed="false">Confusing</button>
+            <button type="button" data-kind="idea" aria-pressed="false">An idea</button>
+            <button type="button" data-kind="like" aria-pressed="false">I like this</button>
+        </div>
+        <div>
+            <label class="fb-label" for="fbNote" id="fbNoteLabel">What’s on your mind?</label>
+            <textarea id="fbNote" maxlength="2000"></textarea>
+        </div>
+        <div id="fbEmailRow">
+            <label class="fb-label" for="fbEmail">Your email, if you’d like a reply</label>
+            <input type="email" id="fbEmail" autocomplete="email" maxlength="200">
+        </div>
+        <p class="fb-err" id="fbErr" hidden></p>
+        <div class="fb-foot">
+            <span class="fb-who" id="fbWho"></span>
+            <button type="submit" class="fb-send" id="fbSend">Send</button>
+        </div>
+    </form>
+    <div class="fb-done" id="fbDone" hidden>
+        <h2>Thank you</h2>
+        <p>Greg reads every one of these.</p>
+        <button type="button" class="fb-send" onclick="closeFeedback()">Done</button>
+    </div>
+</dialog>
 
 <div class="page-wrap" id="view-main">
 <div class="main-col">
@@ -3849,9 +3938,17 @@
         swapBtn.onclick = () => swapStep(i, swapBtn);
         swapBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg> Swap';
 
+        const flagBtn = document.createElement('button');
+        flagBtn.className = 'flag-btn';
+        flagBtn.title = 'Something wrong with this step? Tell Greg';
+        flagBtn.setAttribute('aria-label', 'Report a problem with this step');
+        flagBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"></path><path d="M4 4h13l-2.5 4.5L17 13H4"></path></svg>';
+        flagBtn.onclick = () => openFeedback({ step: currentSession && currentSession.steps[i], button: flagBtn });
+
         btnGroup.appendChild(easierBtn);
         btnGroup.appendChild(harderBtn);
         btnGroup.appendChild(swapBtn);
+        btnGroup.appendChild(flagBtn);
         footer.appendChild(btnGroup);
 
         el.appendChild(header);
@@ -7149,6 +7246,102 @@
     });
 
     // The menu's Sign In.
+    // ── Feedback ──────────────────────────────────────────────────────────
+    // Header link (general note) and the flag on each step (step attached).
+    // Goes to the worker's flagStep action, which emails Greg.
+    let fbContext = null;
+
+    function openFeedback(opts = {}) {
+        const dlg = document.getElementById('fbDialog');
+        if (!dlg || dlg.open) return;
+        fbContext = opts;
+        const step = opts.step || null;
+        document.getElementById('fbForm').hidden = false;
+        document.getElementById('fbDone').hidden = true;
+        document.getElementById('fbErr').hidden = true;
+        document.getElementById('fbSend').disabled = false;
+        document.getElementById('fbSend').textContent = 'Send';
+        document.getElementById('fbTitle').textContent = step ? 'Something off?' : 'Send feedback';
+        const stepEl = document.getElementById('fbStep');
+        stepEl.hidden = !step;
+        if (step) {
+            stepEl.innerHTML = '';
+            const t = document.createElement('strong'); t.textContent = step.tool || 'This step';
+            const ins = String(step.instruction || '');
+            stepEl.append(t, document.createTextNode(ins.length > 160 ? ins.slice(0, 157).trimEnd() + '…' : ins));
+        }
+        document.getElementById('fbKinds').hidden = !!step;
+        document.querySelectorAll('#fbKinds button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        document.getElementById('fbNoteLabel').textContent = step ? 'What’s wrong with it?' : 'What’s on your mind?';
+        const note = document.getElementById('fbNote');
+        note.placeholder = step ? 'Wrong notes, unclear, too hard, not what you asked for…' : 'A bug, something confusing, an idea…';
+        const account = accountGet();
+        document.getElementById('fbEmailRow').hidden = !!account;
+        document.getElementById('fbWho').textContent = account ? `Greg can reply to ${account.email}` : '';
+        dlg.showModal();
+        note.focus();
+    }
+
+    function closeFeedback() {
+        const dlg = document.getElementById('fbDialog');
+        if (dlg && dlg.open) dlg.close();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const dlg = document.getElementById('fbDialog');
+        if (!dlg) return;
+        // Click outside the box closes it.
+        dlg.addEventListener('click', e => { if (e.target === dlg) closeFeedback(); });
+        document.getElementById('fbKinds').addEventListener('click', e => {
+            const b = e.target.closest('button[data-kind]');
+            if (!b) return;
+            const on = b.getAttribute('aria-pressed') !== 'true';
+            document.querySelectorAll('#fbKinds button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+            b.setAttribute('aria-pressed', String(on));
+        });
+        document.getElementById('fbForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const step = fbContext && fbContext.step;
+            const note = document.getElementById('fbNote').value.trim();
+            const err = document.getElementById('fbErr');
+            if (!note && !step) { err.textContent = 'Write a few words first.'; err.hidden = false; document.getElementById('fbNote').focus(); return; }
+            const kindBtn = document.querySelector('#fbKinds button[aria-pressed="true"]');
+            const account = accountGet();
+            const lvl = { 1: 'Foundational', 2: 'Developing', 3: 'Fluent', 4: 'Advanced', 5: 'Expert' }[parseInt(document.getElementById('difficultySlider')?.value)] || '';
+            const body = {
+                action: 'flagStep',
+                note,
+                kind: step ? 'confusing' : (kindBtn ? kindBtn.dataset.kind : ''),
+                page: currentView || '',
+                device: `${navigator.userAgent.slice(0, 160)} · ${innerWidth}px`,
+                difficulty: lvl,
+                instrument: currentInstrument || document.getElementById('instrumentSelect')?.value || '',
+                genre: document.getElementById('genreSelect')?.value || '',
+                primaryFocus: currentSession ? currentPrimaryFocus : '',
+                time: currentSession ? currentTime : '',
+                focus: currentSession ? (document.getElementById('focus')?.value || '').trim() : '',
+            };
+            if (step) body.step = { tool: step.tool || '', instruction: step.instruction || '', duration: step.duration ? String(step.duration) : '' };
+            if (account) body.sessionToken = account.token;
+            else body.email = document.getElementById('fbEmail').value.trim();
+            const send = document.getElementById('fbSend');
+            send.disabled = true; send.textContent = 'Sending…'; err.hidden = true;
+            try {
+                await accountCall(body);
+                document.getElementById('fbNote').value = '';
+                document.getElementById('fbForm').hidden = true;
+                document.getElementById('fbDone').hidden = false;
+                document.querySelector('#fbDone .fb-send').focus();
+                const fb = fbContext && fbContext.button;
+                if (fb) { fb.classList.add('sent'); fb.title = 'Sent. Thank you!'; fb.disabled = true; }
+            } catch (ex) {
+                err.textContent = ex.message || 'Couldn’t send that. Try again in a minute.';
+                err.hidden = false;
+                send.disabled = false; send.textContent = 'Send';
+            }
+        });
+    });
+
     function accountOpenSignIn() {
         showView('profile');
         const el = document.getElementById('profileAccount');
