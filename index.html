@@ -9,6 +9,41 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="theme-color" content="#171512">
+    <script>
+    // Closed beta. Visitors without an invite see the "Opening soon" page.
+    // You get in with the invite link (thepracticelab.app/?invite=giantsteps),
+    // a sign-in link, an account, or having used the app before, and this browser
+    // remembers it. Not a lock (it's a static site), just a closed front door.
+    // At launch, set OPEN_TO_ALL to true.
+    (function () {
+        const OPEN_TO_ALL = false;
+        const INVITE = 'giantsteps';
+        const KEY = 'practiceLabInvited';
+        try {
+            const p = new URLSearchParams(location.search);
+            const known = localStorage.getItem('practiceLabAccount') || localStorage.getItem('practiceLabOnboarded');
+            if (p.get('invite') === INVITE || p.has('loginToken') || known) localStorage.setItem(KEY, '1');
+            if (p.has('invite')) {
+                p.delete('invite');
+                history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+            }
+            if (!OPEN_TO_ALL && !localStorage.getItem(KEY)) document.documentElement.classList.add('gated');
+        } catch (e) {}
+    })();
+    </script>
+    <style>
+        #comingSoon { display: none; }
+        html.gated body > *:not(#comingSoon) { display: none !important; }
+        html.gated #comingSoon { display: flex; }
+        .cs { position: fixed; inset: 0; z-index: 10000; overflow-y: auto; align-items: center; justify-content: center; padding: 2rem 1.25rem; background: #f1ead9; color: #171512; font-family: 'Work Sans', sans-serif; }
+        .cs-card { max-width: 30rem; width: 100%; border: 2px solid #171512; background: #f1ead9; padding: 2.25rem 2rem 1.75rem; }
+        .cs-label { margin: 0 0 0.6rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c4531c; }
+        .cs-title { margin: 0 0 1rem; font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.01em; }
+        .cs-line { margin: 0 0 1.25rem; font-size: 1.05rem; line-height: 1.5; color: #3a3226; }
+        .cs-note { margin: 0; padding-top: 1rem; border-top: 1px solid #b3a68e; font-size: 0.92rem; line-height: 1.5; color: #3a3226; }
+        .cs-note a { color: #c4531c; font-weight: 600; }
+        .cs-by { margin: 1.5rem 0 0; font-size: 0.78rem; color: #6e6656; }
+    </style>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="The Practice Lab">
     <meta property="og:title" content="The Practice Lab">
@@ -2461,6 +2496,16 @@
     </style>
 </head>
 <body>
+
+<div id="comingSoon" class="cs">
+    <div class="cs-card">
+        <p class="cs-label">Opening soon</p>
+        <h1 class="cs-title">The Practice Lab</h1>
+        <p class="cs-line">Practice sessions built around you, with a drone, metronome and backing band to play them with.</p>
+        <p class="cs-note">Testing with a small group first. Want in early? <a href="mailto:support@thepracticelab.app?subject=Practice%20Lab%20early%20access">Email me</a>.</p>
+        <p class="cs-by">Built by Greg Dallas</p>
+    </div>
+</div>
 
 <div class="site-head">
     <header class="header">
