@@ -2316,6 +2316,24 @@
         .step-footer .open-tool-btn {
             margin-right: auto;
         }
+        /* Side mode: on a wide screen a step's tool opens in the empty space to
+           the right of the session, level with its step (the timer has the left
+           side). openToolPanel() sets its top, left and width. */
+        .tool-panel.open.side {
+            position: absolute;
+            right: auto;
+            bottom: auto;
+            max-height: none;
+            border: 1px solid var(--border);
+            box-shadow: none;
+            z-index: 5;
+        }
+        /* On a computer the tool is as tall as its own content (it reports its
+           height), so the page scrolls and the tool never scrolls inside itself. */
+        @media (min-width: 901px) {
+            .tool-panel.open.sized iframe,
+            .tool-panel.open.side.fit iframe { flex: 0 0 auto; min-height: 0; }
+        }
         .tool-panel.open.embedded.fit iframe {
             flex: 0 1 auto;
             min-height: 0;
@@ -2502,7 +2520,7 @@
     <div class="cs-card">
         <p class="cs-label">Opening soon</p>
         <h1 class="cs-title">The Practice Lab</h1>
-        <p class="cs-line">Practice sessions built around you.</p>
+        <p class="cs-line">Get the most out of your practice time, with sessions built around you.</p>
         <p class="cs-note">Testing with a small group first. Want in early? <a href="mailto:support@thepracticelab.app?subject=Practice%20Lab%20early%20access">Email me</a>.</p>
         <p class="cs-by">Built by Greg Dallas · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
     </div>
@@ -4446,6 +4464,7 @@
         document.querySelectorAll('.tool-card, .tool-quick-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
         closeAskPanel();
+        if (activeStepEl) closeToolPanel(); // a step's tool sits in or beside its step; this one floats
 
         const panel = document.getElementById('toolPanel');
         const frame = document.getElementById('toolPanelFrame');
@@ -4491,11 +4510,17 @@
         const panelFrame = document.getElementById('toolPanelFrame');
         const panel = document.getElementById('toolPanel');
         if (panelFrame && e.source === panelFrame.contentWindow) {
-            if (!panel.classList.contains('fit')) return;
-            // Grow to fit the tool, up to most of the screen; past that the tool scrolls inside.
             const sheet = window.innerWidth <= 900;
-            const cap = window.innerHeight * (sheet ? 0.7 : 0.85); // on a phone the sheet itself shrinks this to fit above the timer
-            panelFrame.style.height = Math.round(Math.min(h, cap)) + 'px';
+            const inStep = panel.classList.contains('embedded') || panel.classList.contains('side');
+            if (!sheet && inStep) {
+                // A step's tool on a computer is its full height and the page does the scrolling.
+                panel.classList.add('sized');
+                panelFrame.style.height = Math.round(Math.max(h, 120)) + 'px';
+                return;
+            }
+            if (!panel.classList.contains('fit')) return;
+            // Otherwise grow to fit, up to most of the screen; on a phone the sheet itself shrinks this to fit above the timer.
+            panelFrame.style.height = Math.round(Math.min(h, window.innerHeight * (sheet ? 0.7 : 0.85))) + 'px';
             return;
         }
         const frame = ['toolFullFrame', 'chordExplorerFrame']
@@ -5350,6 +5375,64 @@
 
     let activeStepEl = null;
 
+    // Room for the timer on the left, then the session, then the tool.
+    const SIDE_TOOL = { gap: 24, margin: 24, timerRoom: 274, toolMin: 420, toolMax: 760, sessionMin: 620 };
+
+    function clearSideLayout() {
+        const view = document.getElementById('view-main');
+        const col = view && view.querySelector('.main-col');
+        if (!col) return;
+        view.style.justifyContent = '';
+        col.style.marginLeft = '';
+        col.style.maxWidth = '';
+        col.style.transition = '';
+    }
+
+    // Puts the open tool beside its step if the window has room, else inside
+    // the step's card. Called on open and on resize.
+    function placeToolPanel() {
+        const panel = document.getElementById('toolPanel');
+        const stepEl = activeStepEl;
+        if (!stepEl || !panel.classList.contains('open')) return;
+        const view = document.getElementById('view-main');
+        const col = view.querySelector('.main-col');
+        const so = document.getElementById('sessionOutput');
+        clearSideLayout();
+        col.style.transition = 'none';
+        let side = false;
+        if (window.innerWidth > 900 && so.contains(stepEl)) {
+            // Measured against the whole window: the timer sits in the page's own padding.
+            const vw = document.documentElement.clientWidth;
+            const colR = col.getBoundingClientRect(), soR = so.getBoundingClientRect();
+            const padL = soR.left - colR.left, padR = colR.right - soR.right;
+            const room = vw - SIDE_TOOL.timerRoom - SIDE_TOOL.gap - SIDE_TOOL.margin;
+            const sw = Math.max(SIDE_TOOL.sessionMin, Math.min(soR.width, room - 520));
+            const tw = Math.min(SIDE_TOOL.toolMax, room - sw);
+            if (tw >= SIDE_TOOL.toolMin) {
+                side = true;
+                const left = Math.max(SIDE_TOOL.timerRoom, (vw - (sw + SIDE_TOOL.gap + tw)) / 2);
+                view.style.justifyContent = 'flex-start';
+                col.style.maxWidth = (sw + padL + padR) + 'px';
+                const x0 = col.getBoundingClientRect().left;
+                col.style.marginLeft = Math.round(left - padL - x0) + 'px';
+                if (panel.parentElement !== so) so.appendChild(panel);
+                panel.classList.add('side');
+                panel.classList.remove('embedded');
+                panel.style.width = tw + 'px';
+                panel.style.left = (so.getBoundingClientRect().width + SIDE_TOOL.gap) + 'px';
+                panel.style.top = Math.round(stepEl.getBoundingClientRect().top - so.getBoundingClientRect().top) + 'px';
+            }
+        }
+        if (!side) {
+            clearSideLayout();
+            panel.classList.remove('side');
+            panel.classList.add('embedded');
+            panel.style.width = panel.style.left = panel.style.top = '';
+            if (panel.parentElement !== stepEl) stepEl.appendChild(panel);
+        }
+        if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
+    }
+
     function openToolPanel(url, title, stepEl) {
         const panel = document.getElementById('toolPanel');
         const frame = document.getElementById('toolPanelFrame');
@@ -5388,16 +5471,18 @@
         }
         panel.classList.toggle('fit', fits);
         frame.style.height = fits ? '240px' : '';
-        frame.src = src;
+        panel.classList.remove('sized'); // the new tool reports its own height
         panel.classList.add('open');
         panel.classList.add('embedded');
         document.body.classList.toggle('tool-in-step', !!stepEl);
 
-        // Move the shared panel node into this step's own card so the tool
-        // renders where it belongs instead of floating elsewhere on the page.
+        // Beside the step on a wide screen, otherwise inside the step's own card.
+        // Placed before the frame loads: moving a loading frame restarts it, and
+        // the tool's height report could get lost on the way.
+        if (stepEl) placeToolPanel();
+        frame.src = src;
         if (stepEl) {
-            stepEl.appendChild(panel);
-            setTimeout(() => {
+            if (!panel.classList.contains('side')) setTimeout(() => {
                 // On a phone the tool covers the lower part of the screen, so the step goes to the top.
                 stepEl.scrollIntoView({ behavior: 'smooth', block: window.innerWidth <= 900 ? 'start' : 'nearest' });
             }, 100);
@@ -5410,6 +5495,10 @@
         panel.classList.remove('open');
         panel.classList.remove('embedded');
         panel.classList.remove('fit');
+        panel.classList.remove('side');
+        panel.classList.remove('sized');
+        panel.style.width = panel.style.left = panel.style.top = '';
+        clearSideLayout();
         document.body.classList.remove('tool-in-step');
         frame.style.height = '';
         frame.src = '';
@@ -5421,6 +5510,7 @@
             if (btn) btn.textContent = '⊕ Open Tool';
             activeStepEl = null;
         }
+        if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
     }
 
     // ── Ask panel (multi-turn, per-step conversation) ──────────────────────
@@ -5561,7 +5651,8 @@
     window.addEventListener('resize', () => {
         // Only move the panel. Phones fire resize whenever the address bar hides,
         // and reloading the step here used to restart its clock.
-        if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
+        if (activeStepEl) placeToolPanel();
+        else if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
     });
 
     let timerCurrentStep = 0;
