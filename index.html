@@ -2522,7 +2522,7 @@
         <h1 class="cs-title">The Practice Lab</h1>
         <p class="cs-line">Get the most out of your practice time, with sessions built around you.</p>
         <p class="cs-note">Testing with a small group first. Want in early? <a href="mailto:support@thepracticelab.app?subject=Practice%20Lab%20early%20access">Email me</a>.</p>
-        <p class="cs-by">Built by Greg Dallas · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
+        <p class="cs-by">Built by Greg Dallas · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
     </div>
 </div>
 
@@ -2776,7 +2776,7 @@
     <!-- Ask panel is defined below, outside all view containers -->
     <div class="log-toast" id="logToast">Session saved ✓</div>
     <div class="footer">
-        Built by <a href="https://gregdallas.com">Greg Dallas</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a>
+        Built by <a href="https://gregdallas.com">Greg Dallas</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a>
         <div style="margin-top:0.5rem; font-family: var(--font-body); font-style:italic; font-size:0.72rem; color:var(--ink-muted);">AI-generated — theory, tempos, and technical details can occasionally be wrong. Verify anything before relying on it.</div>
     </div>
 
@@ -7790,7 +7790,7 @@
         if (account) {
             el.innerHTML = `<div class="acct-label">Account</div>
                 <p class="acct-line">Signed in as <b>${escapeHtml(account.email)}</b>. Your setup, goals and log save to your account.</p>
-                <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button><button type="button" class="acct-link" id="acctDelete">Delete my account</button><a class="acct-link" href="/privacy.html">Privacy</a><a class="acct-link" href="/terms.html">Terms</a></div>`;
+                <div class="acct-links"><button type="button" class="acct-link" id="acctSignOut">Sign out</button><button type="button" class="acct-link" id="acctDelete">Delete my account</button><a class="acct-link" href="/about.html">About</a><a class="acct-link" href="/privacy.html">Privacy</a><a class="acct-link" href="/terms.html">Terms</a></div>`;
             document.getElementById('acctSignOut').addEventListener('click', () => accountSignOut());
             document.getElementById('acctDelete').addEventListener('click', () => renderDeleteAccount(el, account));
             return;
