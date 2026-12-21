@@ -2342,6 +2342,93 @@
         @media (prefers-reduced-motion: reduce) {
             .tool-panel.open.embedded.fit iframe { transition: none; }
         }
+        /* ── Step rail ──────────────────────────────────────────────────────
+           While a session runs, one step is on screen at a time. On a computer:
+           the timer and a list of the steps on the left, the step in the middle,
+           its tool on the right (or under the step when the window is narrower).
+           On a phone the list is a strip of step buttons along the top. */
+        .step-rail, .tool-column, .focus-back { display: none; }
+        body.focus-mode .step-rail { display: block; }
+        body.focus-mode .tool-step:not(.viewing) { display: none; }
+        body.focus-mode .focus-back:not([hidden]) { display: flex; }
+        body.focus-mode #accountOffer { display: none; }
+        .rail-list { display: flex; flex-direction: column; gap: 2px; margin-top: 1rem; }
+        .rail-step {
+            display: grid;
+            grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+            gap: 0.4rem;
+            align-items: baseline;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: 1px solid transparent;
+            padding: 0.5rem 0.6rem;
+            font-family: var(--font-body);
+            font-size: 0.82rem;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        .rail-step:hover { border-color: var(--border); }
+        .rail-num { font-family: var(--font-display); font-weight: 700; color: var(--ink-muted); }
+        .rail-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rail-dur { font-size: 0.7rem; color: var(--ink-muted); white-space: nowrap; }
+        .rail-step.done { color: var(--ink-muted); }
+        .rail-step.done .rail-num { color: var(--green); }
+        .rail-step.current { background: rgba(196,83,28,0.12); }
+        .rail-step.current .rail-num { color: var(--amber); }
+        .rail-step.viewing { border-color: var(--ink); }
+        .focus-back {
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.6rem 1rem;
+            margin-bottom: 0.75rem;
+            border: 1px dashed var(--border);
+            font-size: 0.85rem;
+            color: var(--ink-light);
+        }
+        .tool-panel.open.incol {
+            position: static;
+            top: auto; right: auto; bottom: auto; left: auto;
+            width: 100%;
+            max-height: none;
+            border: 1px solid var(--border);
+            box-shadow: none;
+            z-index: auto;
+        }
+        @media (min-width: 901px) {
+            body.focus-mode #view-main .main-col,
+            body.focus-mode #view-main .container { max-width: 1500px; }
+            body.focus-mode .session-output.active {
+                display: grid;
+                grid-template-columns: 250px minmax(0, 1fr);
+                column-gap: 24px;
+                row-gap: 0;
+                align-items: start;
+            }
+            body.focus-mode.focus-3col .session-output.active { grid-template-columns: 250px minmax(0, 640px) minmax(0, 1fr); }
+            body.focus-mode .session-output.active > * { grid-column: 2; }
+            body.focus-mode .session-output.active > .step-rail { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 1rem; }
+            body.focus-mode.focus-3col .session-output.active > .tool-column { display: block; grid-column: 3; grid-row: 1 / span 30; }
+            .timer-panel.active.in-rail { position: static; width: auto; height: auto; box-shadow: none; }
+            .timer-panel.active.in-rail .timer-log { display: none; }
+            .tool-panel.open.incol.fit iframe { flex: 0 0 auto; min-height: 0; }
+        }
+        @media (max-width: 900px) {
+            body.focus-mode .step-rail {
+                position: sticky;
+                top: 0;
+                z-index: 40;
+                background: var(--paper);
+                padding: 0.4rem 0;
+                margin-bottom: 0.5rem;
+                border-bottom: 1px solid var(--border);
+            }
+            body.focus-mode .rail-list { flex-direction: row; overflow-x: auto; margin-top: 0; }
+            body.focus-mode .rail-step { width: auto; flex: 0 0 auto; grid-template-columns: auto auto; }
+            body.focus-mode .rail-dur { display: none; }
+            body.focus-mode #toolSteps { scroll-margin-top: 4rem; }
+        }
         /* ── First-visit setup (onboarding questionnaire) ─────────────────── */
         body.ob-open { overflow: hidden; }
         .ob {
@@ -2736,28 +2823,36 @@
         <div class="session-start-row" id="sessionStartRow">
             <button class="start-session-btn" id="startTimerBtn" onclick="timerStart()">▶ Start Session</button>
         </div>
-        <div class="tool-steps" id="toolSteps" style="position:relative;"></div>
-        <div class="timer-panel" id="timerPanel">
-            <div class="timer-panel-step-label">Now Practicing</div>
-            <div class="timer-panel-step-name" id="timerStepName">—</div>
-            <div class="timer-panel-countdown" id="timerCountdown">—</div>
-            <div class="timer-panel-progress">
-                <div class="timer-panel-progress-bar" id="timerProgressBar"></div>
+        <div class="step-rail" id="stepRail">
+            <div class="timer-panel" id="timerPanel">
+                <div class="timer-panel-step-label">Now Practicing</div>
+                <div class="timer-panel-step-name" id="timerStepName">—</div>
+                <div class="timer-panel-countdown" id="timerCountdown">—</div>
+                <div class="timer-panel-progress">
+                    <div class="timer-panel-progress-bar" id="timerProgressBar"></div>
+                </div>
+                <div class="timer-log" id="timerLog"></div>
+                <div class="timer-active-section">
+                <div class="timer-panel-controls">
+                    <button class="timer-panel-btn primary" id="timerPauseBtn" onclick="timerTogglePause()" title="Pause/Resume">⏸</button>
+                    <button class="timer-panel-btn" onclick="timerExtend(120)" title="+2 minutes">+2</button>
+                    <button class="timer-panel-btn" onclick="timerExtend(300)" title="+5 minutes">+5</button>
+                    <button class="timer-panel-btn" onclick="toggleStepStar()" id="timerStarBtn" title="Star this step — more like it in future sessions">☆</button>
+                    <button class="timer-panel-btn" onclick="timerComplete()" id="timerCompleteBtn" title="Log this step and continue" style="color:var(--amber); font-size:0.65rem; letter-spacing:0.04em;">Log</button>
+                    <button class="timer-panel-btn" onclick="timerSkip()" title="Move to next step (Log first if you want this step recorded)">⏭ Next</button>
+                    <button class="timer-panel-btn danger" onclick="timerStop()" title="Stop session">✕</button>
+                </div>
+                </div>
+                <div class="timer-panel-elapsed" id="timerElapsed">0:00 elapsed</div>
             </div>
-            <div class="timer-log" id="timerLog"></div>
-            <div class="timer-active-section">
-            <div class="timer-panel-controls">
-                <button class="timer-panel-btn primary" id="timerPauseBtn" onclick="timerTogglePause()" title="Pause/Resume">⏸</button>
-                <button class="timer-panel-btn" onclick="timerExtend(120)" title="+2 minutes">+2</button>
-                <button class="timer-panel-btn" onclick="timerExtend(300)" title="+5 minutes">+5</button>
-                <button class="timer-panel-btn" onclick="toggleStepStar()" id="timerStarBtn" title="Star this step — more like it in future sessions">☆</button>
-                <button class="timer-panel-btn" onclick="timerComplete()" id="timerCompleteBtn" title="Log this step and continue" style="color:var(--amber); font-size:0.65rem; letter-spacing:0.04em;">Log</button>
-                <button class="timer-panel-btn" onclick="timerSkip()" title="Move to next step (Log first if you want this step recorded)">⏭ Next</button>
-                <button class="timer-panel-btn danger" onclick="timerStop()" title="Stop session">✕</button>
-            </div>
-            </div>
-            <div class="timer-panel-elapsed" id="timerElapsed">0:00 elapsed</div>
+            <div class="rail-list" id="railList"></div>
         </div>
+        <div class="focus-back" id="focusBack" hidden>
+            <span id="focusBackText"></span>
+            <button type="button" class="open-tool-btn" onclick="focusView(timerCurrentStep)">Back to it</button>
+        </div>
+        <div class="tool-steps" id="toolSteps" style="position:relative;"></div>
+        <div class="tool-column" id="toolColumn"></div>
         <div class="session-log" id="sessionLog">
             <div class="session-log-title">Session Summary</div>
             <div id="sessionLogRows"></div>
@@ -4026,7 +4121,7 @@
                 if (isBackingTrack) {
                     window.open(step.url, '_blank', 'noopener,noreferrer');
                 } else {
-                    openToolPanel(step.url, step.tool, el);
+                    openToolPanel(step.url, step.tool, el, !document.body.classList.contains('focus-mode'));
                 }
             });
 
@@ -4511,7 +4606,7 @@
         const panel = document.getElementById('toolPanel');
         if (panelFrame && e.source === panelFrame.contentWindow) {
             const sheet = window.innerWidth <= 900;
-            const inStep = panel.classList.contains('embedded') || panel.classList.contains('side');
+            const inStep = panel.classList.contains('embedded') || panel.classList.contains('side') || panel.classList.contains('incol');
             if (!sheet && inStep) {
                 // A step's tool on a computer is its full height and the page does the scrolling.
                 panel.classList.add('sized');
@@ -5398,6 +5493,18 @@
         const col = view.querySelector('.main-col');
         const so = document.getElementById('sessionOutput');
         clearSideLayout();
+        if (document.body.classList.contains('focus-mode')) {
+            // Running a session: the tool has its own column on a wide screen, else it goes under the step.
+            const incol = document.body.classList.contains('focus-3col');
+            const home = incol ? document.getElementById('toolColumn') : stepEl;
+            panel.classList.toggle('incol', incol);
+            panel.classList.toggle('embedded', !incol);
+            panel.classList.remove('side');
+            panel.style.width = panel.style.left = panel.style.top = '';
+            if (panel.parentElement !== home) home.appendChild(panel);
+            timerPlacePanel(timerCurrentStep);
+            return;
+        }
         col.style.transition = 'none';
         let side = false;
         if (window.innerWidth > 900 && so.contains(stepEl)) {
@@ -5433,10 +5540,12 @@
         if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
     }
 
-    function openToolPanel(url, title, stepEl) {
+    function openToolPanel(url, title, stepEl, toggle = true) {
         const panel = document.getElementById('toolPanel');
         const frame = document.getElementById('toolPanelFrame');
         const titleEl = document.getElementById('toolPanelTitle');
+        // While a session runs, a click on the step card shouldn't close its tool; only the button does.
+        if (!toggle && stepEl && activeStepEl === stepEl && panel.classList.contains('open')) return;
 
         // Remove active state from previous step
         if (activeStepEl) {
@@ -5482,7 +5591,7 @@
         if (stepEl) placeToolPanel();
         frame.src = src;
         if (stepEl) {
-            if (!panel.classList.contains('side')) setTimeout(() => {
+            if (!panel.classList.contains('side') && !panel.classList.contains('incol')) setTimeout(() => {
                 // On a phone the tool covers the lower part of the screen, so the step goes to the top.
                 stepEl.scrollIntoView({ behavior: 'smooth', block: window.innerWidth <= 900 ? 'start' : 'nearest' });
             }, 100);
@@ -5496,6 +5605,7 @@
         panel.classList.remove('embedded');
         panel.classList.remove('fit');
         panel.classList.remove('side');
+        panel.classList.remove('incol');
         panel.classList.remove('sized');
         panel.style.width = panel.style.left = panel.style.top = '';
         clearSideLayout();
@@ -5651,6 +5761,7 @@
     window.addEventListener('resize', () => {
         // Only move the panel. Phones fire resize whenever the address bar hides,
         // and reloading the step here used to restart its clock.
+        if (document.body.classList.contains('focus-mode')) setFocusColumns();
         if (activeStepEl) placeToolPanel();
         else if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
     });
@@ -5690,6 +5801,7 @@
         if (tLog) tLog.innerHTML = '';
         document.getElementById('timerPanel').classList.add('active');
         document.body.classList.add('timer-running');
+        enterFocusMode();
         document.getElementById('sessionStartRow').style.display = 'none';
         // Start overall elapsed counter
         if (timerElapsedInterval) clearInterval(timerElapsedInterval);
@@ -5715,6 +5827,16 @@
         // mobile CSS pin it as a bottom bar instead; inline styles would
         // otherwise beat the media query.
         const panel = document.getElementById('timerPanel');
+        if (document.body.classList.contains('focus-mode') && window.innerWidth > 900) {
+            // On a computer the timer sits at the top of the step rail.
+            panel.classList.remove('docked');
+            panel.classList.add('in-rail');
+            document.body.classList.remove('timer-docked');
+            panel.style.top = panel.style.left = panel.style.width = panel.style.height = '';
+            syncTimerBarHeight();
+            return;
+        }
+        panel.classList.remove('in-rail');
         const sessionOutput = document.getElementById('sessionOutput');
         const sessionRect = sessionOutput.getBoundingClientRect();
         const gap = 16;                       // space between panel and card
@@ -5749,6 +5871,85 @@
         }
         syncTimerBarHeight();
     }
+
+    // ── Step rail: one step on screen at a time while the session runs ──
+    let focusIndex = 0;
+
+    function setFocusColumns() {
+        document.body.classList.toggle('focus-3col', window.innerWidth >= 1200);
+    }
+
+    function enterFocusMode() {
+        document.body.classList.add('focus-mode');
+        setFocusColumns();
+        if (activeStepEl) closeToolPanel(); // reopened in its new place by focusView()
+    }
+
+    function exitFocusMode() {
+        if (!document.body.classList.contains('focus-mode')) return;
+        document.body.classList.remove('focus-mode', 'focus-3col');
+        document.querySelectorAll('.tool-step.viewing').forEach(el => el.classList.remove('viewing'));
+        document.getElementById('focusBack').hidden = true;
+        closeToolPanel();
+    }
+
+    function renderRail() {
+        const list = document.getElementById('railList');
+        if (!list || !currentSession) return;
+        list.innerHTML = '';
+        currentSession.steps.forEach((step, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'rail-step'
+                + (i < timerCurrentStep ? ' done' : '')
+                + (i === timerCurrentStep ? ' current' : '')
+                + (i === focusIndex ? ' viewing' : '');
+            const num = document.createElement('span');
+            num.className = 'rail-num';
+            num.textContent = i < timerCurrentStep ? '✓' : String(i + 1).padStart(2, '0');
+            const name = document.createElement('span');
+            name.className = 'rail-name';
+            name.textContent = step.tool || 'Practice';
+            const dur = document.createElement('span');
+            dur.className = 'rail-dur';
+            dur.textContent = step.duration || '';
+            b.append(num, name, dur);
+            if (i === timerCurrentStep) b.setAttribute('aria-current', 'step');
+            b.onclick = () => focusView(i);
+            list.appendChild(b);
+        });
+        const cur = list.querySelector('.viewing');
+        if (cur && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    // Shows step i: the one being practiced, or one you're looking ahead or back at.
+    function focusView(i, openTool = true) {
+        if (!currentSession || !currentSession.steps[i]) return;
+        focusIndex = i;
+        const stepEls = document.querySelectorAll('#toolSteps .tool-step');
+        stepEls.forEach((el, j) => el.classList.toggle('viewing', j === i));
+        renderRail();
+        const back = document.getElementById('focusBack');
+        back.hidden = i === timerCurrentStep;
+        document.getElementById('focusBackText').textContent = `You're practicing step ${timerCurrentStep + 1}.`;
+        const el = stepEls[i];
+        const step = currentSession.steps[i];
+        if (openTool && el && window.innerWidth > 900) {
+            const ours = typeof step.url === 'string' && step.url.startsWith('https://grdallas.github.io/');
+            if (ours) openToolPanel(step.url, step.tool, el, false);
+            else if (activeStepEl) closeToolPanel();
+        } else if (openTool && activeStepEl && activeStepEl !== el) closeToolPanel();
+        const steps = document.getElementById('toolSteps');
+        if (steps.getBoundingClientRect().top < 0) steps.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // A swap or an easier/harder change re-renders a step card; keep the view and the rail in step.
+    new MutationObserver(() => {
+        if (document.body.classList.contains('focus-mode')) {
+            document.querySelectorAll('#toolSteps .tool-step').forEach((el, j) => el.classList.toggle('viewing', j === focusIndex));
+            renderRail();
+        }
+    }).observe(document.getElementById('toolSteps'), { childList: true });
 
     function timerLoadStep(index) {
         if (!currentSession || index >= currentSession.steps.length) {
@@ -5785,7 +5986,10 @@
             // On a phone the last step's tool would sit on top of the step you just moved to.
             if (window.innerWidth <= 900 && activeStepEl && activeStepEl !== stepEls[index]) closeToolPanel();
             timerPlacePanel(index);
-            stepEls[index].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            if (document.body.classList.contains('focus-mode')) {
+                timerCurrentStep = index;
+                focusView(index);
+            } else stepEls[index].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         const step = currentSession.steps[index];
@@ -5974,8 +6178,9 @@
         document.getElementById('timerPanel').classList.remove('active');
         document.body.classList.remove('timer-running');
         document.body.classList.remove('timer-docked');
-        document.getElementById('timerPanel').classList.remove('docked');
+        document.getElementById('timerPanel').classList.remove('docked', 'in-rail');
         document.documentElement.style.setProperty('--timer-bar-h', '0px');
+        exitFocusMode();
         document.getElementById('sessionStartRow').style.display = '';
         document.querySelectorAll('.tool-step').forEach(el => {
             el.classList.remove('timer-active', 'timer-done');
@@ -5999,8 +6204,9 @@
         document.getElementById('timerPanel').classList.remove('active');
         document.body.classList.remove('timer-running');
         document.body.classList.remove('timer-docked');
-        document.getElementById('timerPanel').classList.remove('docked');
+        document.getElementById('timerPanel').classList.remove('docked', 'in-rail');
         document.documentElement.style.setProperty('--timer-bar-h', '0px');
+        exitFocusMode();
         document.getElementById('sessionStartRow').style.display = '';
         document.getElementById('timerStepName').textContent = '—';
         document.getElementById('timerCountdown').textContent = '—';
