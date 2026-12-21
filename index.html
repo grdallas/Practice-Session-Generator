@@ -2316,6 +2316,67 @@
         .step-footer .open-tool-btn {
             margin-right: auto;
         }
+        /* Step buttons look and press like buttons: filled, bold, with a small
+           offset shadow that goes away when pressed. Open Tool is the main one. */
+        .step-footer { flex-wrap: wrap; row-gap: 0.6rem; }
+        .step-footer > div { flex-wrap: wrap; row-gap: 0.5rem; }
+        .step-footer .open-tool-btn,
+        .step-footer .ask-btn,
+        .step-footer .diff-btn,
+        .step-footer .swap-btn,
+        .step-footer .flag-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            min-height: 36px;
+            padding: 0.4rem 0.8rem;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            line-height: 1;
+            white-space: nowrap;
+            color: var(--ink);
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            border-radius: 0;
+            box-shadow: 2px 2px 0 var(--ink);
+            cursor: pointer;
+            transition: background 0.12s, box-shadow 0.08s, transform 0.08s;
+        }
+        .step-footer .flag-btn { min-width: 36px; padding: 0.4rem; color: var(--ink-muted); }
+        .step-footer .flag-btn svg { width: 15px; height: 15px; }
+        .step-footer .swap-btn svg { width: 13px; height: 13px; }
+        .step-footer .open-tool-btn { background: var(--amber); color: var(--ink); }
+        .step-footer .ask-btn:hover,
+        .step-footer .diff-btn:hover:not(:disabled),
+        .step-footer .swap-btn:hover:not(:disabled),
+        .step-footer .flag-btn:hover { background: var(--paper-dark); color: var(--ink); border-color: var(--ink); }
+        .step-footer .open-tool-btn:hover { background: #d8652c; color: var(--ink); }
+        .step-footer .ask-btn.active { background: var(--ink); color: var(--paper); }
+        .step-footer .flag-btn:hover { color: var(--red); }
+        .step-footer .flag-btn.sent { color: var(--green); background: var(--paper); cursor: default; }
+        .step-footer .open-tool-btn:active,
+        .step-footer .ask-btn:active,
+        .step-footer .diff-btn:active:not(:disabled),
+        .step-footer .swap-btn:active:not(:disabled),
+        .step-footer .flag-btn:active:not(.sent) { transform: translate(2px, 2px); box-shadow: none; }
+        .step-footer .open-tool-btn:focus-visible,
+        .step-footer .ask-btn:focus-visible,
+        .step-footer .diff-btn:focus-visible,
+        .step-footer .swap-btn:focus-visible,
+        .step-footer .flag-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .step-footer .diff-btn:disabled,
+        .step-footer .swap-btn:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+        @media (max-width: 600px) {
+            .step-footer .open-tool-btn,
+            .step-footer .ask-btn,
+            .step-footer .diff-btn,
+            .step-footer .swap-btn,
+            .step-footer .flag-btn { min-height: 40px; }
+        }
         /* Side mode: on a wide screen a step's tool opens in the empty space to
            the right of the session, level with its step (the timer has the left
            side). openToolPanel() sets its top, left and width. */
