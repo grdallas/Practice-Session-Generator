@@ -2316,21 +2316,21 @@
         .step-footer .open-tool-btn {
             margin-right: auto;
         }
-        /* Step buttons look and press like buttons: filled, bold, with a small
-           offset shadow that goes away when pressed. Open Tool is the main one. */
+        /* Step buttons are keys: a thick bottom edge that sinks when pressed and
+           comes back up a beat late. Three objects, not six: Open Tool (amber),
+           Ask, and one split key for Easier / Swap / Harder; the flag stays quiet. */
         .step-footer { flex-wrap: wrap; row-gap: 0.6rem; }
-        .step-footer > div { flex-wrap: wrap; row-gap: 0.5rem; }
+        .step-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.6rem; align-items: center; }
         .step-footer .open-tool-btn,
         .step-footer .ask-btn,
         .step-footer .diff-btn,
-        .step-footer .swap-btn,
-        .step-footer .flag-btn {
+        .step-footer .swap-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.35rem;
-            min-height: 36px;
-            padding: 0.4rem 0.8rem;
+            min-height: 38px;
+            padding: 0.45rem 0.9rem 0.4rem;
             font-family: var(--font-display);
             font-weight: 700;
             font-size: 0.95rem;
@@ -2339,43 +2339,52 @@
             line-height: 1;
             white-space: nowrap;
             color: var(--ink);
-            background: var(--paper);
-            border: 2px solid var(--ink);
+            background: #faf6ec;
+            border: 1.5px solid var(--ink);
+            border-bottom-width: 5px;
             border-radius: 0;
-            box-shadow: 2px 2px 0 var(--ink);
             cursor: pointer;
-            transition: background 0.12s, box-shadow 0.08s, transform 0.08s;
+            transform: translateY(0);
+            transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 0.05s,
+                        border-bottom-width 0.3s ease 0.05s,
+                        background 0.15s;
         }
-        .step-footer .flag-btn { min-width: 36px; padding: 0.4rem; color: var(--ink-muted); }
-        .step-footer .flag-btn svg { width: 15px; height: 15px; }
-        .step-footer .swap-btn svg { width: 13px; height: 13px; }
-        .step-footer .open-tool-btn { background: var(--amber); color: var(--ink); }
+        .step-footer .open-tool-btn { background: var(--amber); }
+        .step-footer .open-tool-btn:hover { background: #d2622b; }
         .step-footer .ask-btn:hover,
         .step-footer .diff-btn:hover:not(:disabled),
-        .step-footer .swap-btn:hover:not(:disabled),
-        .step-footer .flag-btn:hover { background: var(--paper-dark); color: var(--ink); border-color: var(--ink); }
-        .step-footer .open-tool-btn:hover { background: #d8652c; color: var(--ink); }
+        .step-footer .swap-btn:hover:not(:disabled) { background: #fffdf7; color: var(--ink); }
         .step-footer .ask-btn.active { background: var(--ink); color: var(--paper); }
-        .step-footer .flag-btn:hover { color: var(--red); }
-        .step-footer .flag-btn.sent { color: var(--green); background: var(--paper); cursor: default; }
         .step-footer .open-tool-btn:active,
         .step-footer .ask-btn:active,
         .step-footer .diff-btn:active:not(:disabled),
-        .step-footer .swap-btn:active:not(:disabled),
-        .step-footer .flag-btn:active:not(.sent) { transform: translate(2px, 2px); box-shadow: none; }
+        .step-footer .swap-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+            transition: transform 0.05s, border-bottom-width 0.05s, background 0.15s;
+        }
         .step-footer .open-tool-btn:focus-visible,
         .step-footer .ask-btn:focus-visible,
         .step-footer .diff-btn:focus-visible,
-        .step-footer .swap-btn:focus-visible,
-        .step-footer .flag-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .step-footer .swap-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; position: relative; z-index: 1; }
         .step-footer .diff-btn:disabled,
-        .step-footer .swap-btn:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+        .step-footer .swap-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .key-split { display: inline-flex; align-items: flex-end; }
+        .key-split > button + button { margin-left: -1.5px; }
+        .step-footer .swap-btn svg { width: 12px; height: 12px; }
+        .step-footer .flag-btn { min-height: 38px; min-width: 32px; }
+        .step-footer .flag-btn svg { width: 14px; height: 14px; }
+        @media (prefers-reduced-motion: reduce) {
+            .step-footer .open-tool-btn, .step-footer .ask-btn,
+            .step-footer .diff-btn, .step-footer .swap-btn { transition: background 0.15s; }
+        }
         @media (max-width: 600px) {
             .step-footer .open-tool-btn,
             .step-footer .ask-btn,
             .step-footer .diff-btn,
-            .step-footer .swap-btn,
-            .step-footer .flag-btn { min-height: 40px; }
+            .step-footer .swap-btn { min-height: 42px; }
+            /* Open Tool and Ask share the first row; the split key and flag go under them. */
+            .step-actions { display: contents; }
         }
         /* Side mode: on a wide screen a step's tool opens in the empty space to
            the right of the session, level with its step (the timer has the left
@@ -3890,7 +3899,7 @@
         const stepEl = document.querySelector(`.tool-step[data-index="${index}"]`);
         if (stepEl) stepEl.querySelectorAll('button').forEach(b => b.disabled = true);
         const originalText = btn.textContent;
-        btn.textContent = direction === 'harder' ? '↑ ...' : '↓ ...';
+        btn.textContent = direction === 'harder' ? 'Harder…' : 'Easier…';
 
         try {
             const response = await fetch("https://practice-lab-proxy.gregdallasmusic.workers.dev", {
@@ -4192,7 +4201,7 @@
                 const toolBtn = document.createElement('button');
                 toolBtn.className = 'open-tool-btn';
                 toolBtn.type = 'button';
-                toolBtn.textContent = '⊕ Open Tool';
+                toolBtn.textContent = 'Open Tool';
                 toolBtn.onclick = (e) => {
                     e.stopPropagation();
                     openToolPanel(step.url, step.tool, el);
@@ -4205,23 +4214,22 @@
         const askBtn = document.createElement('button');
         askBtn.className = 'ask-btn';
         askBtn.title = 'Ask a question about this step';
-        askBtn.innerHTML = '? Ask';
+        askBtn.textContent = 'Ask';
         askBtn.onclick = (e) => openAskPanel(e, step, i);
-        footer.appendChild(askBtn);
 
         const btnGroup = document.createElement('div');
-        btnGroup.style.cssText = 'display:flex; gap:0.4rem; align-items:center;';
+        btnGroup.className = 'step-actions';
 
         const easierBtn = document.createElement('button');
         easierBtn.className = 'diff-btn';
         easierBtn.title = 'Make this step easier';
-        easierBtn.textContent = '↓ Easier';
+        easierBtn.textContent = 'Easier';
         easierBtn.onclick = () => adjustDifficulty(i, 'easier', easierBtn);
 
         const harderBtn = document.createElement('button');
         harderBtn.className = 'diff-btn';
         harderBtn.title = 'Make this step harder';
-        harderBtn.textContent = '↑ Harder';
+        harderBtn.textContent = 'Harder';
         harderBtn.onclick = () => adjustDifficulty(i, 'harder', harderBtn);
 
         const swapBtn = document.createElement('button');
@@ -4237,10 +4245,11 @@
         flagBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"></path><path d="M4 4h13l-2.5 4.5L17 13H4"></path></svg>';
         flagBtn.onclick = () => openFeedback({ step: currentSession && currentSession.steps[i], button: flagBtn });
 
-        btnGroup.appendChild(easierBtn);
-        btnGroup.appendChild(harderBtn);
-        btnGroup.appendChild(swapBtn);
-        btnGroup.appendChild(flagBtn);
+        // Easier, Swap and Harder all change the step, so they share one split key.
+        const split = document.createElement('div');
+        split.className = 'key-split';
+        split.append(easierBtn, swapBtn, harderBtn);
+        btnGroup.append(askBtn, split, flagBtn);
         footer.appendChild(btnGroup);
 
         el.appendChild(header);
@@ -5612,7 +5621,7 @@
         if (activeStepEl) {
             activeStepEl.classList.remove('module-active');
             const prevBtn = activeStepEl.querySelector('.open-tool-btn');
-            if (prevBtn) prevBtn.textContent = '⊕ Open Tool';
+            if (prevBtn) prevBtn.textContent = 'Open Tool';
         }
 
         // If clicking the same step, close the panel
@@ -5625,7 +5634,7 @@
         if (stepEl) {
             stepEl.classList.add('module-active');
             const btn = stepEl.querySelector('.open-tool-btn');
-            if (btn) btn.textContent = '✕ Close Tool';
+            if (btn) btn.textContent = 'Close Tool';
         }
         closeAskPanel();
 
@@ -5678,7 +5687,7 @@
         if (activeStepEl) {
             activeStepEl.classList.remove('module-active');
             const btn = activeStepEl.querySelector('.open-tool-btn');
-            if (btn) btn.textContent = '⊕ Open Tool';
+            if (btn) btn.textContent = 'Open Tool';
             activeStepEl = null;
         }
         if (document.body.classList.contains('timer-running')) timerPlacePanel(timerCurrentStep);
