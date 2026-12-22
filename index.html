@@ -2422,6 +2422,7 @@
         body.focus-mode .tool-step:not(.viewing) { display: none; }
         body.focus-mode .focus-back:not([hidden]) { display: flex; }
         body.focus-mode #accountOffer { display: none; }
+        body.focus-mode .tool-step.viewing.timer-done { opacity: 1; }
         .rail-list { display: flex; flex-direction: column; gap: 2px; margin-top: 1rem; }
         .rail-step {
             display: grid;
@@ -2468,7 +2469,7 @@
         }
         @media (min-width: 901px) {
             body.focus-mode #view-main .main-col,
-            body.focus-mode #view-main .container { max-width: 1500px; }
+            body.focus-mode #view-main .container { max-width: 1500px; transition: none; }
             body.focus-mode .session-output.active {
                 display: grid;
                 grid-template-columns: 250px minmax(0, 1fr);
@@ -2478,7 +2479,15 @@
             }
             body.focus-mode.focus-3col .session-output.active { grid-template-columns: 250px minmax(0, 640px) minmax(0, 1fr); }
             body.focus-mode .session-output.active > * { grid-column: 2; }
-            body.focus-mode .session-output.active > .step-rail { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 1rem; }
+            body.focus-mode .session-output.active > .step-rail { grid-column: 1; grid-row: 2 / span 29; position: sticky; top: 1rem; }
+            body.focus-mode .session-output.active > .session-start-row {
+                grid-column: 1;
+                grid-row: 1;
+                align-self: stretch;
+                border: 2px solid var(--ink);
+                padding: 1rem;
+            }
+            body.focus-mode .session-start-row .start-session-btn { width: 100%; }
             body.focus-mode.focus-3col .session-output.active > .tool-column { display: block; grid-column: 3; grid-row: 1 / span 30; }
             .timer-panel.active.in-rail { position: static; width: auto; height: auto; box-shadow: none; }
             .timer-panel.active.in-rail .timer-log { display: none; }
@@ -3630,6 +3639,7 @@
         const errorMsg = document.getElementById('errorMsg');
 
         output.classList.remove('active');
+        exitFocusMode();
         errorMsg.classList.remove('active');
         loading.classList.add('active');
         loading.scrollIntoView({ block: 'center', behavior: 'smooth' }); // it opens below the button, off screen on most displays
@@ -4099,6 +4109,11 @@
         document.getElementById('newSessionBtn').style.display = '';
         renderHomeStatus();
 
+        // The rail is the layout for every session, before Start as well as during it.
+        timerCurrentStep = 0;
+        enterFocusMode();
+        focusView(0);
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -4106,6 +4121,7 @@
         timerStop();
         localStorage.removeItem('practiceLogDraft');
         document.getElementById('sessionOutput').classList.remove('active');
+        exitFocusMode();
         document.querySelector('.form-section').style.display = '';
         document.getElementById('generateBtn').style.display = '';
         document.getElementById('oneThingBtn').style.display = '';
@@ -5950,6 +5966,7 @@
     }
 
     function enterFocusMode() {
+        if (document.body.classList.contains('focus-mode')) { setFocusColumns(); return; }
         document.body.classList.add('focus-mode');
         setFocusColumns();
         if (activeStepEl) closeToolPanel(); // reopened in its new place by focusView()
@@ -5967,16 +5984,18 @@
         const list = document.getElementById('railList');
         if (!list || !currentSession) return;
         list.innerHTML = '';
+        const running = document.body.classList.contains('timer-running');
         currentSession.steps.forEach((step, i) => {
             const b = document.createElement('button');
             b.type = 'button';
+            const done = running && i < timerCurrentStep;
             b.className = 'rail-step'
-                + (i < timerCurrentStep ? ' done' : '')
-                + (i === timerCurrentStep ? ' current' : '')
+                + (done ? ' done' : '')
+                + (running && i === timerCurrentStep ? ' current' : '')
                 + (i === focusIndex ? ' viewing' : '');
             const num = document.createElement('span');
             num.className = 'rail-num';
-            num.textContent = i < timerCurrentStep ? '✓' : String(i + 1).padStart(2, '0');
+            num.textContent = done ? '✓' : String(i + 1).padStart(2, '0');
             const name = document.createElement('span');
             name.className = 'rail-name';
             name.textContent = step.tool || 'Practice';
@@ -5984,7 +6003,7 @@
             dur.className = 'rail-dur';
             dur.textContent = step.duration || '';
             b.append(num, name, dur);
-            if (i === timerCurrentStep) b.setAttribute('aria-current', 'step');
+            if (running && i === timerCurrentStep) b.setAttribute('aria-current', 'step');
             b.onclick = () => focusView(i);
             list.appendChild(b);
         });
@@ -6000,7 +6019,7 @@
         stepEls.forEach((el, j) => el.classList.toggle('viewing', j === i));
         renderRail();
         const back = document.getElementById('focusBack');
-        back.hidden = i === timerCurrentStep;
+        back.hidden = !document.body.classList.contains('timer-running') || i === timerCurrentStep;
         document.getElementById('focusBackText').textContent = `You're practicing step ${timerCurrentStep + 1}.`;
         const el = stepEls[i];
         const step = currentSession.steps[i];
@@ -6250,7 +6269,7 @@
         document.body.classList.remove('timer-docked');
         document.getElementById('timerPanel').classList.remove('docked', 'in-rail');
         document.documentElement.style.setProperty('--timer-bar-h', '0px');
-        exitFocusMode();
+        if (document.body.classList.contains('focus-mode')) focusView(focusIndex, false);
         document.getElementById('sessionStartRow').style.display = '';
         document.querySelectorAll('.tool-step').forEach(el => {
             el.classList.remove('timer-active', 'timer-done');
@@ -6276,7 +6295,7 @@
         document.body.classList.remove('timer-docked');
         document.getElementById('timerPanel').classList.remove('docked', 'in-rail');
         document.documentElement.style.setProperty('--timer-bar-h', '0px');
-        exitFocusMode();
+        if (document.body.classList.contains('focus-mode')) focusView(focusIndex, false);
         document.getElementById('sessionStartRow').style.display = '';
         document.getElementById('timerStepName').textContent = '—';
         document.getElementById('timerCountdown').textContent = '—';
