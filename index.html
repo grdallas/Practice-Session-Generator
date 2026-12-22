@@ -2508,6 +2508,62 @@
             body.focus-mode .rail-dur { display: none; }
             body.focus-mode #toolSteps { scroll-margin-top: 4rem; }
         }
+        /* ── Empty Session page: same three columns as a session ── */
+        .home-grid { display: grid; gap: 1.5rem; grid-template-areas: "main" "start" "status"; margin-bottom: 2rem; }
+        .home-grid[hidden] { display: none; }
+        .home-start { grid-area: start; border: 2px solid var(--ink); padding: 1rem; display: grid; gap: 0.75rem; align-content: start; }
+        .home-main { grid-area: main; display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+        .home-grid .home-status { grid-area: status; margin: 0; }
+        .home-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+        .home-main .home-label { color: var(--ink-muted); margin-top: 0.4rem; }
+        .home-q { font-family: var(--font-display); font-weight: 900; font-size: 2.4rem; line-height: 1; text-transform: uppercase; margin: 0; color: var(--ink); text-wrap: balance; }
+        .home-main textarea { min-height: 7rem; }
+        .home-keys { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .home-keys.home-time { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+        .home-key {
+            font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.03em;
+            text-transform: uppercase; white-space: nowrap;
+            background: #faf6ec; color: var(--ink);
+            border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: 0;
+            padding: 0.5rem 0.9rem; cursor: pointer;
+            transition: transform .3s cubic-bezier(.3,1.5,.5,1) .05s, border-bottom-width .3s ease .05s;
+        }
+        .home-time .home-key { padding: 0.45rem 0.2rem; }
+        .home-key:hover { background: #fffdf6; }
+        .home-key:active { transform: translateY(3px); border-bottom-width: 2px; transition: transform .05s, border-bottom-width .05s; }
+        .home-key.sel, .home-key.sel:hover { background: var(--ink); color: var(--paper); }
+        .home-key:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        .home-start .generate-btn {
+            margin: 0; padding: 0.8rem 0.5rem; font-size: 1.15rem; font-weight: 700;
+            border: 1.5px solid var(--ink); border-bottom-width: 5px;
+            transition: transform .3s cubic-bezier(.3,1.5,.5,1) .05s, border-bottom-width .3s ease .05s, background .15s;
+        }
+        .home-start .generate-btn.secondary { background: #faf6ec; font-size: 0.95rem; padding: 0.6rem 0.5rem; }
+        .home-start .generate-btn:hover:not(:disabled) { background: #d2622b; color: var(--paper); }
+        .home-start .generate-btn.secondary:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+        .home-start .generate-btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; transition: transform .05s, border-bottom-width .05s; }
+        .home-ghost { display: none; }
+        /* The old form box now only holds instrument/genre (when shown) and the hidden dropdowns. */
+        .home-grid .form-section { border: none; padding: 0; margin: 0; }
+        .home-grid .form-section-label, .home-grid .form-pair { display: none; }
+        /* Where you left off, as cards */
+        .home-grid .hs-row { grid-template-columns: 1fr auto; row-gap: 0.2rem; border: 1.5px solid var(--border); background: #f6f0e2; padding: 0.8rem 1rem; margin-bottom: 0.6rem; }
+        .home-grid .hs-row:last-child { border-bottom: 1.5px solid var(--border); }
+        .home-grid .hs-key { grid-column: 1 / -1; }
+        @media (prefers-reduced-motion: reduce) { .home-key, .home-start .generate-btn { transition: none; } }
+        @media (min-width: 901px) {
+            body:not(.focus-mode) #view-main .main-col,
+            body:not(.focus-mode) #view-main .container { max-width: 1500px; transition: none; }
+            .home-grid { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "start main" "start status"; column-gap: 24px; align-items: start; }
+            .home-start { position: sticky; top: 1rem; }
+            .home-ghost { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+            .home-ghost span { height: 2.3rem; border: 1.5px dashed var(--border); }
+            .home-ghost p { margin: 0.2rem 0 0; text-align: center; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+        }
+        @media (min-width: 1200px) {
+            .home-grid { grid-template-columns: 250px minmax(0, 640px) minmax(0, 1fr); grid-template-areas: "start main status"; }
+        }
+        @media (max-width: 600px) { .home-q { font-size: 1.9rem; } }
         /* ── First-visit setup (onboarding questionnaire) ─────────────────── */
         body.ob-open { overflow: hidden; }
         .ob {
@@ -2775,10 +2831,24 @@
          with a full form sitting above it — this button is the only way back in. -->
     <button class="generate-btn" id="newSessionBtn" onclick="startNewSession()" style="display:none; margin-bottom:1.75rem;">+ New Session</button>
 
-    <section class="home-status" id="homeStatus" hidden aria-label="Where you left off"></section>
-
+    <!-- Empty Session page: the same three columns a session uses. Left: time and the
+         build buttons (the steps land here once built). Middle: what you're working on.
+         Right: where you left off. The focus and time dropdowns stay in the page, hidden,
+         and the keys set them, so everything that reads or sets them still works. -->
+    <div class="home-grid" id="homeGrid">
+    <aside class="home-start">
+        <div class="home-label">Time</div>
+        <div class="home-keys home-time" data-for="timeSelect" role="group" aria-label="Time"></div>
+        <button class="generate-btn" id="generateBtn" onclick="generateSession()">Build My Session</button>
+        <button class="generate-btn secondary" id="oneThingBtn" onclick="generateSession({ single: true })" title="One practice item instead of a full session">Just One Thing</button>
+        <div class="home-ghost" aria-hidden="true"><span></span><span></span><span></span><span></span><p>Your steps land here</p></div>
+    </aside>
+    <div class="home-main">
+        <h2 class="home-q" id="homeQ">What are we working on?</h2>
+        <textarea id="focus" aria-labelledby="homeQ" placeholder="e.g. I'm trying to get more comfortable improvising over ii-V-Is in flat keys, my time feel falls apart at faster tempos..." maxlength="500"></textarea>
+        <div class="home-label">Focus</div>
+        <div class="home-keys" data-for="primarySelect" role="group" aria-label="Focus"></div>
     <div class="form-section">
-        <div class="form-section-label">Session Parameters</div>
         <div class="form-row pick-instrument">
             <label for="instrumentSelect">Your Instrument</label>
             <select id="instrumentSelect">
@@ -2866,18 +2936,10 @@
             </div>
             </div>
 
-            <div class="form-row">
-                <label for="focus">What are you working on? <span style="font-style:italic; text-transform:none;">(optional, but for best results)</span></label>
-                <textarea id="focus" placeholder="e.g. I'm trying to get more comfortable improvising over ii-V-Is in flat keys, my time feel falls apart at faster tempos..." maxlength="500"></textarea>
-            </div>
     </div>
-
-    <button class="generate-btn" id="generateBtn" onclick="generateSession()">
-        Generate My Practice Session
-    </button>
-    <button class="generate-btn secondary" id="oneThingBtn" onclick="generateSession({ single: true })" title="One practice item instead of a full session">
-        Just One Thing
-    </button>
+    </div>
+    <section class="home-status" id="homeStatus" aria-label="Where you left off"></section>
+    </div><!-- .home-grid -->
 
     <div class="error-msg" id="errorMsg"></div>
 
@@ -4103,9 +4165,7 @@
         // The parameters form did its job — hide it so the session itself
         // doesn't sit below a full page of controls. startNewSession() below
         // is the only way back to it.
-        document.querySelector('.form-section').style.display = 'none';
-        document.getElementById('generateBtn').style.display = 'none';
-        document.getElementById('oneThingBtn').style.display = 'none';
+        document.getElementById('homeGrid').hidden = true;
         document.getElementById('newSessionBtn').style.display = '';
         renderHomeStatus();
 
@@ -4122,9 +4182,7 @@
         localStorage.removeItem('practiceLogDraft');
         document.getElementById('sessionOutput').classList.remove('active');
         exitFocusMode();
-        document.querySelector('.form-section').style.display = '';
-        document.getElementById('generateBtn').style.display = '';
-        document.getElementById('oneThingBtn').style.display = '';
+        document.getElementById('homeGrid').hidden = false;
         document.getElementById('newSessionBtn').style.display = 'none';
         document.getElementById('errorMsg').textContent = '';
         renderHomeStatus();
@@ -4861,11 +4919,57 @@
             row('Working toward', goals.slice(0, 3).map(escapeHtml).join('<span class="hs-dim"> · </span>'),
                 `<button type="button" class="hs-act" onclick="showView('skills')">Goals →</button>`);
         }
-        el.innerHTML = rows.length ? `<div class="hs-label">Where you left off</div>${rows.join('')}` : '';
-        el.hidden = !rows.length || !!sessionOnScreen;
+        el.innerHTML = rows.length
+            ? `<div class="hs-label">Where you left off</div>${rows.join('')}`
+            : `<div class="hs-label">How it works</div>
+               <div class="hs-row"><div class="hs-val">Say what you're working on, or leave it blank.</div></div>
+               <div class="hs-row"><div class="hs-val">Each step comes with its tool already set up.</div></div>
+               <div class="hs-row"><div class="hs-val">Press Start and take it one step at a time.</div></div>`;
+        el.hidden = !!sessionOnScreen;
+        syncHomeKeys();
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderHomeStatus);
-    else setTimeout(renderHomeStatus);
+
+    // Focus and time keys on the empty Session page. They mirror the hidden
+    // dropdowns, which stay the source of truth for every other part of the app.
+    function homeKeyLabel(sel, opt) {
+        if (sel.id === 'timeSelect') return opt.textContent.replace(' min', '').replace(' hours', ' hr');
+        return opt.textContent;
+    }
+    function buildHomeKeys() {
+        document.querySelectorAll('.home-keys[data-for]').forEach(row => {
+            const sel = document.getElementById(row.dataset.for);
+            if (!sel) return;
+            row.innerHTML = '';
+            [...sel.options].forEach(opt => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'home-key';
+                b.dataset.value = opt.value;
+                b.textContent = homeKeyLabel(sel, opt);
+                if (sel.id === 'timeSelect') b.title = opt.textContent;
+                b.addEventListener('click', () => {
+                    sel.value = opt.value;
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    syncHomeKeys();
+                });
+                row.appendChild(b);
+            });
+        });
+        syncHomeKeys();
+    }
+    function syncHomeKeys() {
+        document.querySelectorAll('.home-keys[data-for]').forEach(row => {
+            const sel = document.getElementById(row.dataset.for);
+            if (!sel) return;
+            row.querySelectorAll('.home-key').forEach(b => {
+                const on = b.dataset.value === sel.value;
+                b.classList.toggle('sel', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { buildHomeKeys(); renderHomeStatus(); });
+    else setTimeout(() => { buildHomeKeys(); renderHomeStatus(); });
 
     // ── Profile ─────────────────────────────────────────────────────────────
     // ── Settings ─────────────────────────────────────────────────────────────
@@ -4910,6 +5014,7 @@
         if (s.genre) document.getElementById('genreSelect').value = s.genre;
         if (s.difficulty) setDifficultyButton(s.difficulty);
         if (s.time) document.getElementById('timeSelect').value = s.time;
+        syncHomeKeys();
         const btn = document.querySelector('#view-settings .generate-btn');
         if (btn) { btn.textContent = 'Saved ✓'; setTimeout(() => { btn.textContent = 'Save Defaults'; }, 2000); }
     }
