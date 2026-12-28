@@ -3532,6 +3532,7 @@
                     includeMindset: includeMindset,
                     includePolyrhythm: includePolyrhythm,
                     pacing: pacing,
+                    single: single,
                     deepPractice: single ? false : deepPracticeMode
                 })
             });
@@ -3541,6 +3542,7 @@
             const session = data.result;
 
             renderSession(session, instrument, primaryFocus, timeLabel);
+            if (data.sessionId) { currentSessionInfo.libraryId = data.sessionId; saveCurrentSession(); }
             maybeOfferAccount();
             ok = true;
 
@@ -3747,7 +3749,9 @@
                     instrument: instrument,
                     primaryFocus: primaryFocus,
                     focus: focus,
-                    currentStep: currentStep
+                    currentStep: currentStep,
+                    sessionId: libraryId(),
+                    stepIndex: index
                 })
             });
 
@@ -3805,7 +3809,9 @@
                     primaryFocus: primaryFocus,
                     focus: focus,
                     currentStep: currentStep,
-                    otherSteps: otherSteps
+                    otherSteps: otherSteps,
+                    sessionId: libraryId(),
+                    stepIndex: index
                 })
             });
 
@@ -3846,10 +3852,24 @@
     let currentSessionInfo = null;
     const SESSION_RESTORE_HOURS = 24;
 
+    // Session library: the worker saves each session it writes, without name or
+    // email, and these events say how it went. Fire-and-forget: never waits, never fails.
+    function libraryId() { return (currentSessionInfo && currentSessionInfo.libraryId) || null; }
+    function logSessionEvent(event, stepIndex = null, detail = null, sessionId = libraryId()) {
+        if (!sessionId) return;
+        try {
+            fetch('https://practice-lab-proxy.gregdallasmusic.workers.dev', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+                body: JSON.stringify({ action: 'logSessionEvent', sessionId, stepIndex, event, detail })
+            }).catch(() => {});
+        } catch (e) {}
+    }
+
     function currentSessionEntry() {
         const { id, date, instrument, genre, primaryFocus } = currentSessionInfo;
         return {
             id, date, instrument, genre, primaryFocus,
+            ...(currentSessionInfo.libraryId ? { libraryId: currentSessionInfo.libraryId } : {}),
             title: currentSession.title || 'Practice Session',
             meta: currentSession.meta || '',
             steps: (currentSession.steps || []).map((step, i) => ({
@@ -4079,7 +4099,7 @@
         flagBtn.title = 'Something wrong with this step? Tell Greg';
         flagBtn.setAttribute('aria-label', 'Report a problem with this step');
         flagBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"></path><path d="M4 4h13l-2.5 4.5L17 13H4"></path></svg>';
-        flagBtn.onclick = () => openFeedback({ step: currentSession && currentSession.steps[i], button: flagBtn });
+        flagBtn.onclick = () => openFeedback({ step: currentSession && currentSession.steps[i], index: i, button: flagBtn });
 
         btnGroup.appendChild(easierBtn);
         btnGroup.appendChild(harderBtn);
@@ -4104,6 +4124,7 @@
             existing.unshift(entry);
             if (existing.length > 200) existing.splice(200);
             localStorage.setItem('practiceLog', JSON.stringify(existing));
+            if (!isAuto) logSessionEvent('saved_to_log');
 
             const toast = document.getElementById('logToast');
             if (toast) { toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2500); }
@@ -4326,7 +4347,7 @@
         const favs = getFavorites();
         const already = favs.findIndex(f => f.id === currentSessionInfo.id);
         if (already >= 0) favs.splice(already, 1);
-        else favs.unshift({ ...currentSessionEntry(), favoritedAt: new Date().toISOString() });
+        else { favs.unshift({ ...currentSessionEntry(), favoritedAt: new Date().toISOString() }); logSessionEvent('favorited'); }
         saveFavorites(favs);
         updateFavSection();
         updateFavoriteButton();
@@ -4344,6 +4365,7 @@
             favs.splice(idx, 1);
         } else {
             favs.unshift({...entry, favoritedAt: new Date().toISOString()});
+            logSessionEvent('favorited', null, null, entry.libraryId || null);
             // Favoriting is also a clear "more like this" signal — feed it the same
             // way a starred-during-the-timer step would be, capped to a couple of
             // steps per entry so one favorite doesn't dominate the calibration list.
@@ -5691,6 +5713,7 @@
         document.getElementById('timerPanel').classList.add('active');
         document.body.classList.add('timer-running');
         document.getElementById('sessionStartRow').style.display = 'none';
+        logSessionEvent('started');
         // Start overall elapsed counter
         if (timerElapsedInterval) clearInterval(timerElapsedInterval);
         timerElapsedInterval = setInterval(() => {
@@ -5769,6 +5792,7 @@
                 name: currentSession.steps[index - 1].tool || 'Practice',
                 seconds: timerStepElapsed
             };
+            logSessionEvent('finished', index - 1, { seconds: timerStepElapsed });
         }
         timerStepElapsed = 0;
 
@@ -5849,6 +5873,7 @@
             btn.classList.toggle('starred', timerCurrentStepStarred);
             btn.textContent = timerCurrentStepStarred ? '★' : '☆';
         }
+        if (timerCurrentStepStarred) logSessionEvent('favorited', timerCurrentStep);
     }
 
     function recordLikedStep({ tool, instruction, instrument, genre, primaryFocus }) {
@@ -5889,6 +5914,7 @@
                 seconds: actualSeconds
             };
             timerStepLog[timerCurrentStep] = entry;
+            logSessionEvent('saved_to_log', timerCurrentStep, { seconds: actualSeconds });
 
             // Add to live log display in panel
             const logEl = document.getElementById('timerLog');
@@ -5994,7 +6020,9 @@
                 name: currentSession.steps[timerCurrentStep].tool || 'Practice',
                 seconds: timerStepElapsed
             };
+            logSessionEvent('finished', timerCurrentStep, { seconds: timerStepElapsed });
         }
+        logSessionEvent('finished', null, { seconds: timerSessionElapsed });
 
         document.getElementById('timerPanel').classList.remove('active');
         document.body.classList.remove('timer-running');
@@ -7628,6 +7656,7 @@
             send.disabled = true; send.textContent = 'Sending…'; err.hidden = true;
             try {
                 await accountCall(body);
+                if (step) logSessionEvent('flag', fbContext.index);
                 document.getElementById('fbNote').value = '';
                 document.getElementById('fbForm').hidden = true;
                 document.getElementById('fbDone').hidden = false;
