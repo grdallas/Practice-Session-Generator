@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta name="theme-color" content="#171512">
+    <meta name="theme-color" content="#0d1117">
     <script>
     // Closed beta. Visitors without an invite see the "Opening soon" page.
     // You get in with the invite link (thepracticelab.app/?invite=giantsteps),
@@ -35,15 +35,15 @@
         #comingSoon { display: none; }
         html.gated body > *:not(#comingSoon) { display: none !important; }
         html.gated #comingSoon { display: flex; }
-        .cs { position: fixed; inset: 0; z-index: 10000; overflow-y: auto; align-items: center; justify-content: center; padding: 2rem 1.25rem; background: #f1ead9; color: #171512; font-family: 'Work Sans', sans-serif; }
-        .cs-card { max-width: 30rem; width: 100%; border: 2px solid #171512; background: #f1ead9; padding: 2.25rem 2rem 1.75rem; }
-        .cs-label { margin: 0 0 0.6rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c4531c; }
+        .cs { position: fixed; inset: 0; z-index: 10000; overflow-y: auto; align-items: center; justify-content: center; padding: 2rem 1.25rem; background: #f2f2ee; color: #0d1117; font-family: 'Work Sans', sans-serif; }
+        .cs-card { max-width: 30rem; width: 100%; border: 2px solid #0d1117; background: #f2f2ee; padding: 2.25rem 2rem 1.75rem; }
+        .cs-label { margin: 0 0 0.6rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #1b4d89; }
         .cs-title { margin: 0 0 1rem; font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.01em; }
-        .cs-line { margin: 0 0 1.25rem; font-size: 1.05rem; line-height: 1.5; color: #3a3226; }
-        .cs-note { margin: 0; padding-top: 1rem; border-top: 1px solid #b3a68e; font-size: 0.92rem; line-height: 1.5; color: #3a3226; }
-        .cs-note a { color: #c4531c; font-weight: 600; }
-        .cs-by { margin: 1.5rem 0 0; font-size: 0.78rem; color: #6e6656; }
-        .cs-by a { color: #6e6656; font-weight: 400; }
+        .cs-line { margin: 0 0 1.25rem; font-size: 1.05rem; line-height: 1.5; color: #2a313b; }
+        .cs-note { margin: 0; padding-top: 1rem; border-top: 1px solid #b9bec6; font-size: 0.92rem; line-height: 1.5; color: #2a313b; }
+        .cs-note a { color: #1b4d89; font-weight: 600; }
+        .cs-by { margin: 1.5rem 0 0; font-size: 0.78rem; color: #5c6672; }
+        .cs-by a { color: #5c6672; font-weight: 400; }
     </style>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="The Practice Lab">
@@ -85,13 +85,19 @@
             /* "Ledger" design system — kept the original variable names so every
                component below that references them repaints automatically;
                only the values and the two font families actually changed. */
-            --paper: #f1ead9;
-            --paper-dark: #e8dfca;
-            --ink: #171512;
-            --ink-light: #3a3226;
-            --ink-muted: rgba(23,21,18,0.6);
-            --border: #b3a68e;
-            --amber: #c4531c;
+            /* "Blue Note" palette (2026-12-28): archival white, vinyl black, cobalt.
+               --amber keeps its old name so every rule that uses it repaints; it is the
+               cobalt accent now. --second is the quieter slate for labels and numbers. */
+            --paper: #f2f2ee;
+            --paper-dark: #e7e7e1;
+            --surface: #ffffff;
+            --ink: #0d1117;
+            --ink-light: #2a313b;
+            --ink-muted: #5c6672;
+            --border: #b9bec6;
+            --amber: #1b4d89;
+            --accent-hover: #2460a8;
+            --second: #4b6b94;
             --red: #8b2020;
             --blue: #1a3060;
             --green: #3c6b4a;
@@ -104,7 +110,7 @@
            already references --amber, plus a slightly darker page tint. */
         body.deep-practice-mode {
             --amber: #6b2818;
-            background: #e8dfc7;
+            background: #e7e7e1;
         }
         .ios-switch {
             position: relative;
@@ -147,8 +153,8 @@
         body {
             font-family: var(--font-body);
             background: 
-                radial-gradient(ellipse at 20% 20%, rgba(196,83,28,0.06) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 80%, rgba(139,32,32,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 20% 20%, rgba(27,77,137,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(75,107,148,0.05) 0%, transparent 50%),
                 var(--paper);
             color: var(--ink);
             line-height: 1.6;
@@ -197,7 +203,7 @@
             font-weight: 600;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            color: rgba(241,234,217,0.65);
+            color: rgba(242,242,238,0.65);
             text-decoration: none;
             border-bottom: 1px solid transparent;
             transition: color 0.2s, border-color 0.2s;
@@ -219,7 +225,7 @@
             width: min(480px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
             background: var(--paper); color: var(--ink);
         }
-        .fb-dialog::backdrop { background: rgba(23,21,18,0.55); }
+        .fb-dialog::backdrop { background: rgba(13,17,23,0.55); }
         .fb-dialog[open] { margin: auto; }
         .fb-dialog [hidden] { display: none !important; }
         .fb-dialog form { padding: 1.4rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
@@ -241,7 +247,7 @@
         .fb-kinds button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
         .fb-dialog textarea, .fb-dialog input[type=email] {
             width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; color: var(--ink);
-            background: #fbf7ee; border: 1px solid var(--border); border-radius: 0; padding: 0.65rem 0.75rem;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 0; padding: 0.65rem 0.75rem;
         }
         .fb-dialog textarea { min-height: 7.5rem; resize: vertical; }
         .fb-dialog textarea:focus, .fb-dialog input:focus { outline: 2px solid var(--amber); outline-offset: -1px; border-color: var(--amber); }
@@ -275,12 +281,12 @@
             white-space: nowrap;
             text-decoration: none;
             padding: 0.55rem 1.1rem 0.45rem;
-            color: rgba(241,234,217,0.75);
-            border: 2px solid rgba(241,234,217,0.18);
+            color: rgba(242,242,238,0.75);
+            border: 2px solid rgba(242,242,238,0.18);
             border-bottom: none;
             transition: color 0.2s, border-color 0.2s, background-color 0.2s;
         }
-        .nav-tabs a:hover { color: var(--paper); border-color: rgba(241,234,217,0.45); }
+        .nav-tabs a:hover { color: var(--paper); border-color: rgba(242,242,238,0.45); }
         .nav-tabs a.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
         .nav-tabs a:focus-visible, .head-acct a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
@@ -326,13 +332,13 @@
             font-style: italic;
             letter-spacing: 0.02em;
         }
-        .header .tagline { color: rgba(241,234,217,0.65); }
+        .header .tagline { color: rgba(242,242,238,0.65); }
 
         .daily-quote {
             font-family: var(--font-body);
             font-size: 0.8rem;
             font-style: italic;
-            color: rgba(241,234,217,0.55);
+            color: rgba(242,242,238,0.55);
             letter-spacing: 0.02em;
             margin-top: 0.9rem;
         }
@@ -678,9 +684,9 @@
             position: relative;
         }
         .tool-step:last-child { border-bottom: none; }
-        .tool-step:hover { background: rgba(196,83,28, 0.04); }
+        .tool-step:hover { background: rgba(27,77,137, 0.04); }
         .tool-step.has-module { cursor: pointer; }
-        .tool-step.has-module:hover { background: rgba(196,83,28, 0.08); }
+        .tool-step.has-module:hover { background: rgba(27,77,137, 0.08); }
         .tool-step.has-module::after {
             content: '⊕';
             position: absolute;
@@ -693,11 +699,11 @@
         }
         .tool-step.has-module:hover::after { opacity: 1; }
         .tool-step.has-module.opens-external::after { content: '↗'; }
-        .tool-step.module-active { background: rgba(196,83,28, 0.06); }
+        .tool-step.module-active { background: rgba(27,77,137, 0.06); }
 
         @keyframes moduleGlow {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(196,83,28, 0); }
-            50% { box-shadow: 0 0 12px 3px rgba(196,83,28, 0.25); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(27,77,137, 0); }
+            50% { box-shadow: 0 0 12px 3px rgba(27,77,137, 0.25); }
         }
         .tool-step.has-module {
             animation: moduleGlow 2.5s ease-in-out infinite;
@@ -996,7 +1002,7 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        .start-session-btn:hover { background: var(--amber); color: var(--ink); }
+        .start-session-btn:hover { background: var(--amber); color: var(--paper); }
 
         .timer-panel {
             display: none;
@@ -1165,7 +1171,7 @@
         .timer-panel-btn.starred:hover { opacity: 0.85; }
 
         .tool-step.timer-active {
-            background: rgba(196,83,28, 0.1) !important;
+            background: rgba(27,77,137, 0.1) !important;
         }
         .tool-step.timer-done { opacity: 0.45; }
         .tool-step.timer-done.module-active { opacity: 1; } /* the open tool lives in this card and would fade with it */
@@ -1305,7 +1311,7 @@
             justify-content: space-between;
             font-size: 0.78rem;
             padding: 0.25rem 0;
-            border-bottom: 1px solid rgba(200,184,154,0.3);
+            border-bottom: 1px solid rgba(185,190,198,0.3);
         }
         .log-step-row:last-child { border-bottom: none; }
         .log-step-name { color: var(--ink-light); flex: 1; }
@@ -1316,7 +1322,7 @@
             color: var(--ink-muted);
             font-style: italic;
             padding: 0.35rem 0 0.5rem 1rem;
-            border-bottom: 1px solid rgba(200,184,154,0.3);
+            border-bottom: 1px solid rgba(185,190,198,0.3);
         }
         .log-step-row.expanded + .log-step-instruction { display: block; }
         .log-step-row { cursor: pointer; }
@@ -1466,8 +1472,8 @@
             transition: all 0.2s;
             color: var(--amber);
         }
-        .fav-session-btn:hover { background: var(--amber); color: var(--ink); }
-        .fav-session-btn.starred { background: var(--amber); color: var(--ink); }
+        .fav-session-btn:hover { background: var(--amber); color: var(--paper); }
+        .fav-session-btn.starred { background: var(--amber); color: var(--paper); }
 
         .log-empty {
             padding: 1.5rem;
@@ -1791,7 +1797,7 @@
             box-shadow: 0 4px 14px rgba(0,0,0,0.08);
             transition: all 0.2s;
         }
-        .tool-quick-btn:hover { background: var(--amber); color: var(--ink); }
+        .tool-quick-btn:hover { background: var(--amber); color: var(--paper); }
         .tool-quick-btn.active {
             background: var(--amber);
             color: var(--ink);
@@ -2125,7 +2131,7 @@
         }
         .cal-day.empty { cursor: default; visibility: hidden; }
         .cal-day:not(.empty):hover { border-color: var(--amber); }
-        .cal-day.today { font-weight: 700; color: var(--amber); border-color: rgba(196,83,28,0.4); }
+        .cal-day.today { font-weight: 700; color: var(--amber); border-color: rgba(27,77,137,0.4); }
         .cal-day.selected { background: var(--ink); color: var(--paper); border-color: var(--ink); }
         .cal-day.selected.today { color: var(--amber); }
         .cal-day-dot {
@@ -2244,7 +2250,7 @@
             cursor: pointer;
             transition: all 0.15s;
         }
-        .open-tool-btn:hover { background: var(--amber); color: var(--ink); }
+        .open-tool-btn:hover { background: var(--amber); color: var(--paper); }
 
         @media (max-width: 640px) {
             .tool-panel.open {
@@ -2339,7 +2345,7 @@
             line-height: 1;
             white-space: nowrap;
             color: var(--ink);
-            background: #faf6ec;
+            background: var(--surface);
             border: 1.5px solid var(--ink);
             border-bottom-width: 5px;
             border-radius: 0;
@@ -2350,10 +2356,10 @@
                         background 0.15s;
         }
         .step-footer .open-tool-btn { background: var(--amber); }
-        .step-footer .open-tool-btn:hover { background: #d2622b; }
+        .step-footer .open-tool-btn:hover { background: var(--accent-hover); }
         .step-footer .ask-btn:hover,
         .step-footer .diff-btn:hover:not(:disabled),
-        .step-footer .swap-btn:hover:not(:disabled) { background: #fffdf7; color: var(--ink); }
+        .step-footer .swap-btn:hover:not(:disabled) { background: var(--surface); color: var(--ink); }
         .step-footer .ask-btn.active { background: var(--ink); color: var(--paper); }
         .step-footer .open-tool-btn:active,
         .step-footer .ask-btn:active,
@@ -2445,7 +2451,7 @@
         .rail-dur { font-size: 0.7rem; color: var(--ink-muted); white-space: nowrap; }
         .rail-step.done { color: var(--ink-muted); }
         .rail-step.done .rail-num { color: var(--green); }
-        .rail-step.current { background: rgba(196,83,28,0.12); }
+        .rail-step.current { background: rgba(27,77,137,0.12); }
         .rail-step.current .rail-num { color: var(--amber); }
         .rail-step.viewing { border-color: var(--ink); }
         .focus-back {
@@ -2523,13 +2529,13 @@
         .home-key {
             font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.03em;
             text-transform: uppercase; white-space: nowrap;
-            background: #faf6ec; color: var(--ink);
+            background: var(--surface); color: var(--ink);
             border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: 0;
             padding: 0.5rem 0.9rem; cursor: pointer;
             transition: transform .3s cubic-bezier(.3,1.5,.5,1) .05s, border-bottom-width .3s ease .05s;
         }
         .home-time .home-key { padding: 0.45rem 0.2rem; }
-        .home-key:hover { background: #fffdf6; }
+        .home-key:hover { background: var(--surface); }
         .home-key:active { transform: translateY(3px); border-bottom-width: 2px; transition: transform .05s, border-bottom-width .05s; }
         .home-key.sel, .home-key.sel:hover { background: var(--ink); color: var(--paper); }
         .home-key:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -2538,8 +2544,8 @@
             border: 1.5px solid var(--ink); border-bottom-width: 5px;
             transition: transform .3s cubic-bezier(.3,1.5,.5,1) .05s, border-bottom-width .3s ease .05s, background .15s;
         }
-        .home-start .generate-btn.secondary { background: #faf6ec; font-size: 0.95rem; padding: 0.6rem 0.5rem; }
-        .home-start .generate-btn:hover:not(:disabled) { background: #d2622b; color: var(--paper); }
+        .home-start .generate-btn.secondary { background: var(--surface); font-size: 0.95rem; padding: 0.6rem 0.5rem; }
+        .home-start .generate-btn:hover:not(:disabled) { background: var(--accent-hover); color: var(--paper); }
         .home-start .generate-btn.secondary:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
         .home-start .generate-btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; transition: transform .05s, border-bottom-width .05s; }
         .home-ghost { display: none; }
@@ -2547,7 +2553,7 @@
         .home-grid .form-section { border: none; padding: 0; margin: 0; }
         .home-grid .form-section-label, .home-grid .form-pair { display: none; }
         /* Where you left off, as cards */
-        .home-grid .hs-row { grid-template-columns: 1fr auto; row-gap: 0.2rem; border: 1.5px solid var(--border); background: #f6f0e2; padding: 0.8rem 1rem; margin-bottom: 0.6rem; }
+        .home-grid .hs-row { grid-template-columns: 1fr auto; row-gap: 0.2rem; border: 1.5px solid var(--border); background: var(--surface); padding: 0.8rem 1rem; margin-bottom: 0.6rem; }
         .home-grid .hs-row:last-child { border-bottom: 1.5px solid var(--border); }
         .home-grid .hs-key { grid-column: 1 / -1; }
         @media (prefers-reduced-motion: reduce) { .home-key, .home-start .generate-btn { transition: none; } }
@@ -2576,7 +2582,7 @@
         }
         .step-footer .ask-btn:hover,
         .step-footer .diff-btn:hover:not(:disabled),
-        .step-footer .swap-btn:hover:not(:disabled) { background: #faf6ec; color: var(--ink); border-color: var(--ink); }
+        .step-footer .swap-btn:hover:not(:disabled) { background: var(--surface); color: var(--ink); border-color: var(--ink); }
         .step-footer .ask-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
         .step-footer .flag-btn { align-self: center; }
         /* The tool opens with the step now, so the card needs no click hint or glow. */
@@ -2595,7 +2601,7 @@
             text-transform: uppercase;
             transition: transform .3s cubic-bezier(.3,1.5,.5,1) .05s, border-bottom-width .3s ease .05s, background .15s;
         }
-        .start-session-btn:hover { background: #d2622b; color: var(--paper); }
+        .start-session-btn:hover { background: var(--accent-hover); color: var(--paper); }
         .start-session-btn:active { transform: translateY(3px); border-bottom-width: 2px; transition: transform .05s, border-bottom-width .05s; }
         @media (min-width: 901px) {
             .step-rail .session-start-row { padding: 0; margin-bottom: 0.75rem; }
@@ -2608,7 +2614,7 @@
             padding: 0.5rem 1rem 0.45rem;
             font-size: 0.95rem;
             font-weight: 700;
-            background: #faf6ec;
+            background: var(--surface);
             color: var(--ink);
             border: 1.5px solid var(--ink);
             border-bottom-width: 4px;
@@ -2619,7 +2625,7 @@
         .session-footer > button { flex: 0 0 auto; }
         #logSessionBtn {
             padding: 0.6rem 1.2rem 0.55rem;
-            background: #faf6ec;
+            background: var(--surface);
             border: 1.5px solid var(--ink);
             border-bottom-width: 5px;
             text-transform: uppercase;
@@ -2656,6 +2662,18 @@
             .step-rail .session-start-row { padding: 0 0 0.5rem; }
         }
         @media (prefers-reduced-motion: reduce) { .start-session-btn { transition: background .15s; } }
+        /* ── Blue Note: accent rules ──
+           On dark panels the cobalt is too dark to read, so those panels use a lighter one
+           (and fills of it carry dark text). Labels and step numbers use the quieter slate,
+           so the cobalt is left for the main action in each area. */
+        .header, .session-header, .timer-panel, .ask-panel, .log-toast, .suggest-popover, .tool-panel-header { --amber: #7aa6dd; --accent-hover: #93b8e6; }
+        .timer-panel-btn.primary, .timer-panel-btn.starred { color: var(--ink); }
+        .step-footer .open-tool-btn, .step-footer .open-tool-btn:hover { color: var(--paper); }
+        .step-number, .form-section-label, .hs-label, .home-start .home-label, .ob-kicker, .ob-label,
+        .ob-summary-label, .acct-label, .fb-label, .rail-step.current .rail-num, .session-log-title,
+        .step-extra-label, .hs-act { color: var(--second); }
+        .hs-act:hover { color: var(--ink); }
+        .rail-step.current { background: rgba(27,77,137,0.09); }
         /* ── First-visit setup (onboarding questionnaire) ─────────────────── */
         body.ob-open { overflow: hidden; }
         .ob {
@@ -5525,13 +5543,13 @@
                 </div>
                 <div style="padding:0.4rem 0.9rem;">
                     ${cat.items.map((item, ii) => `
-                    <div style="display:flex;align-items:center;gap:0.6rem;padding:0.3rem 0;border-bottom:1px solid rgba(200,184,154,0.25);">
-                        <button onclick="cycleSkillStatus(${ci},${ii})" style="width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border);background:var(--paper);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.7rem;flex-shrink:0;transition:all 0.15s;${item.status==='working'?'border-color:var(--amber);background:rgba(196,83,28,0.15);':item.status==='mastered'?'border-color:var(--green);background:var(--green);color:white;':''}">${statusIcon(item.status)}</button>
+                    <div style="display:flex;align-items:center;gap:0.6rem;padding:0.3rem 0;border-bottom:1px solid rgba(185,190,198,0.25);">
+                        <button onclick="cycleSkillStatus(${ci},${ii})" style="width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border);background:var(--paper);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.7rem;flex-shrink:0;transition:all 0.15s;${item.status==='working'?'border-color:var(--amber);background:rgba(27,77,137,0.15);':item.status==='mastered'?'border-color:var(--green);background:var(--green);color:white;':''}">${statusIcon(item.status)}</button>
                         <span style="font-size:0.82rem;color:var(--ink-light);flex:1;${item.status==='mastered'?'text-decoration:line-through;color:var(--ink-muted);':''}">${escapeHtml(item.name)}</span>
                         <button onclick="deleteSkillItem(${ci},${ii})" style="background:none;border:none;color:var(--border);font-size:0.65rem;cursor:pointer;transition:color 0.15s;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--border)'">✕</button>
                     </div>`).join('')}
                 </div>
-                <div style="display:flex;gap:0.4rem;padding:0.4rem 0.9rem 0.6rem;border-top:1px solid rgba(200,184,154,0.25);">
+                <div style="display:flex;gap:0.4rem;padding:0.4rem 0.9rem 0.6rem;border-top:1px solid rgba(185,190,198,0.25);">
                     <input type="text" id="addskillinput-${ci}" placeholder="Add skill..." maxlength="80"
                         style="flex:1;background:none;border:none;border-bottom:1px solid var(--border);font-family:inherit;font-size:0.78rem;color:var(--ink);padding:0.15rem 0;outline:none;"
                         onkeydown="if(event.key==='Enter') addSkillItem(${ci})">
