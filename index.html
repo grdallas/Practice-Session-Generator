@@ -7031,6 +7031,8 @@
         'music educator': { T: ['Keeping my own playing growing'], G: ['Have better material for my students'] }
     };
     // Marking a strength takes these off the trouble list.
+    // Basics that go without saying from this level up: never offered as a choice there.
+    const OB_GIVEN_FROM = { 'Barre chords': 4 };
     const OB_SETTLES = {
         'Switching chords in time': ['Chord changes are slow'], 'Steady strumming': ['I lose the beat'], 'Barre chords': ['Barre chords buzz'],
         'Major scale across the neck': ['I get stuck in one position'], 'Scales in any position': ['I get stuck in one position'],
@@ -7361,7 +7363,7 @@
         // first thing they read. Capped so the box for their own words stays in
         // sight on a phone.
         const all = [...fromTrouble, ...specific, ...byContext, ...extras, ...obAtLevel(core, kind)];
-        return [...new Set(all)].filter(o => !settled.includes(o)).slice(0, kind === 'S' ? 10 : 8);
+        return [...new Set(all)].filter(o => !settled.includes(o) && !(obLevel() >= (OB_GIVEN_FROM[o] || 99))).slice(0, kind === 'S' ? 10 : 8);
     }
 
     // [question, choices] for the follow-up under a style, trouble spot or goal.
