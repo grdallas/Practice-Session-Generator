@@ -7167,7 +7167,11 @@
     ].forEach(([names, ask, choices]) => names.forEach(n => { OB_GOAL_DETAIL[n] = [ask, choices]; }));
     const OB_PLAYERS = {
         guitar: {
-            Jazz: ['Wes Montgomery', 'Jim Hall', 'Joe Pass', 'Grant Green', 'Pat Metheny', 'Julian Lage'],
+            Jazz: ['Wes Montgomery', 'Jim Hall', 'Joe Pass', 'Grant Green', 'Pat Metheny', 'Julian Lage',
+                   'Charlie Christian', 'Django Reinhardt', 'Kenny Burrell', 'George Benson', 'Pat Martino', 'Tal Farlow',
+                   'Barney Kessel', 'Herb Ellis', 'Johnny Smith', 'Jimmy Raney', 'Lenny Breau', 'Emily Remler',
+                   'John Scofield', 'Bill Frisell', 'John Abercrombie', 'Mike Stern', 'Kurt Rosenwinkel', 'Peter Bernstein',
+                   'Russell Malone', 'Gilad Hekselman', 'Lage Lund', 'Mary Halvorson', 'Ben Monder', 'Bucky Pizzarelli'],
             Blues: ['B.B. King', 'Albert King', 'Freddie King', 'Buddy Guy', 'Stevie Ray Vaughan', 'Robert Johnson'],
             Rock: ['Jimi Hendrix', 'Jimmy Page', 'David Gilmour', 'Jeff Beck', 'Eddie Van Halen', 'John Mayer'],
             Classical: ['Andrés Segovia', 'Julian Bream', 'John Williams', 'David Russell', 'Sharon Isbin', 'Ana Vidović'],
@@ -7338,9 +7342,9 @@
             if (styles[0] !== 'Classical' && group === 'drums') return OB_PLAYERS.drums;
             if (styles[0] !== 'Classical' && /bass/.test(instrument)) return OB_PLAYERS.bass;
             const lists = styles.map(s => OB_PLAYERS[group === 'guitar' ? 'guitar' : 'any'][s]).filter(Boolean);
-            const each = lists.length > 2 ? 3 : lists.length === 2 ? 4 : 6;
+            const each = lists.length > 2 ? 3 : lists.length === 2 ? 4 : 30;
             const bySub = group === 'guitar' ? styles.flatMap(s => detail[s] || []).flatMap(sub => OB_PLAYERS.guitarSub[sub] || []) : [];
-            return [...new Set([...bySub, ...lists.flatMap(l => l.slice(0, each))])].slice(0, 10);
+            return [...new Set([...bySub, ...lists.flatMap(l => l.slice(0, each))])].slice(0, lists.length === 1 ? 30 : 10);
         }
         const kind = { strengths: 'S', trouble: 'T', goals: 'G' }[key];
         let core = OB_GENERAL, style = OB_GENERAL_STYLE;
