@@ -265,6 +265,49 @@
         .fb-done h2 { margin-bottom: 0.5rem; }
         .fb-done p { margin: 0 0 1.2rem; color: var(--ink-light); }
 
+        /* Tuner: opened from the header, floats over whatever page you're on */
+        .tuner {
+            position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 900; width: 300px; box-sizing: border-box;
+            background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+            box-shadow: 0 10px 30px rgba(13,17,23,0.18);
+            padding: 0.85rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.65rem;
+        }
+        .tuner[hidden] { display: none; }
+        .tuner-head { display: flex; align-items: center; gap: 0.75rem; }
+        .tuner-title { font-family: var(--font-display); font-weight: 900; font-size: 1.3rem; line-height: 1; text-transform: uppercase; }
+        .tuner-ref { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+        .tuner-ref button {
+            width: 26px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 0; background: none;
+            color: var(--ink-light); font: inherit; font-size: 0.95rem; line-height: 1; cursor: pointer;
+        }
+        .tuner-ref button:hover { border-color: var(--ink); color: var(--ink); }
+        .tuner-note {
+            text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 3.6rem; line-height: 1;
+            min-height: 3.6rem; color: var(--ink); transition: color 0.15s;
+        }
+        .tuner-note .acc { font-family: var(--font-body); font-weight: 600; font-size: 0.55em; vertical-align: 0.6em; }
+        .tuner-note sub { font-size: 1.1rem; font-weight: 700; color: var(--ink-muted); vertical-align: baseline; margin-left: 0.1rem; }
+        .tuner-meter {
+            position: relative; height: 34px; border-bottom: 1px solid var(--border);
+            background-image: linear-gradient(to right, var(--border) 1px, transparent 1px);
+            background-size: 10% 40%; background-repeat: repeat-x; background-position: 0 100%;
+        }
+        .tuner-meter::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--ink-muted); }
+        .tuner-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--amber); z-index: 1; transition: left 90ms linear; }
+        .tuner-read { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.85rem; color: var(--ink-muted); }
+        .tuner-read output { color: var(--ink-light); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+        .tuner-strings { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 0.55rem; }
+        .tuner-strings span { width: 2rem; padding: 0.15rem 0; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--ink-muted); }
+        .tuner-strings span.on { background: var(--ink); color: var(--paper); }
+        .tuner.idle .tuner-note { color: var(--border); }
+        .tuner.idle .tuner-needle { opacity: 0.25; }
+        .tuner.in-tune .tuner-note { color: var(--green); }
+        .tuner.in-tune .tuner-needle, .tuner.in-tune .tuner-strings span.on { background: var(--green); }
+        @media (max-width: 760px) {
+            .tuner { left: 0.75rem; right: 0.75rem; top: 0.75rem; bottom: auto; width: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { .tuner-needle, .tuner-note { transition: none; } }
+
         /* Practice pages as ledger tabs; the page you're on is the light tab joined to the page */
         .nav-tabs {
             display: flex;
@@ -2863,6 +2906,7 @@
         <!-- Daily quote removed from the header for now. DAILY_QUOTES and renderDailyQuote()
              below are still in the script; give any element id="dailyQuote" to bring it back. -->
         <nav class="head-acct" aria-label="Account">
+            <a href="#" class="nav-tuner" onclick="toggleTuner(); return false;" aria-controls="tuner">Tuner</a>
             <a href="#" class="nav-feedback" onclick="openFeedback(); return false;">Feedback</a>
             <a href="#" data-view="profile" onclick="showView('profile'); return false;">Profile</a>
             <a href="#" data-view="settings" onclick="showView('settings'); return false;">Settings</a>
@@ -2880,6 +2924,21 @@
     </header>
 </div>
 
+<section class="tuner idle" id="tuner" role="dialog" aria-label="Tuner" hidden>
+    <div class="tuner-head">
+        <span class="tuner-title">Tuner</span>
+        <div class="tuner-ref">
+            <button type="button" onclick="tunerRef(-1)" aria-label="Lower the reference pitch">&minus;</button>
+            <span id="tunerRefLabel">A = 440</span>
+            <button type="button" onclick="tunerRef(1)" aria-label="Raise the reference pitch">+</button>
+        </div>
+        <button type="button" class="fb-x" onclick="closeTuner()" aria-label="Close the tuner">&times;</button>
+    </div>
+    <div class="tuner-note" id="tunerNote">&ndash;</div>
+    <div class="tuner-meter" aria-hidden="true"><div class="tuner-needle" id="tunerNeedle"></div></div>
+    <div class="tuner-read"><span aria-hidden="true">flat</span><output id="tunerCents" aria-live="polite">Play a string.</output><span aria-hidden="true">sharp</span></div>
+    <div class="tuner-strings" id="tunerStrings" aria-hidden="true"><span data-midi="40">E</span><span data-midi="45">A</span><span data-midi="50">D</span><span data-midi="55">G</span><span data-midi="59">B</span><span data-midi="64">E</span></div>
+</section>
 <dialog class="fb-dialog" id="fbDialog" aria-labelledby="fbTitle">
     <form id="fbForm" method="dialog" novalidate>
         <div class="fb-head">
@@ -8101,6 +8160,154 @@
     // Header link (general note) and the flag on each step (step attached).
     // Goes to the worker's flagStep action, which emails Greg.
     let fbContext = null;
+
+    // ── Tuner ──────────────────────────────────────────────────────────────
+    // Mic in, pitch out (McLeod pitch method), nothing played back. The mic is
+    // on only while the panel is open.
+    const TUNER_NOTES = [['C'], ['D', '♭'], ['D'], ['E', '♭'], ['E'], ['F'], ['F', '♯'], ['G'], ['A', '♭'], ['A'], ['B', '♭'], ['B']];
+    let tunerA4 = Math.min(450, Math.max(430, parseInt(localStorage.getItem('tunerA4')) || 440));
+    let tuner = null; // { ctx, stream, analyser, buf, nsdf, timer, hist, quiet, midi, cents }
+
+    function toggleTuner() { document.getElementById('tuner').hidden ? openTuner() : closeTuner(); }
+
+    async function openTuner() {
+        const el = document.getElementById('tuner');
+        el.hidden = false;
+        document.querySelector('.nav-tuner')?.classList.add('on');
+        tunerRef(0);
+        tunerIdle(tuner ? 'Play a string.' : 'Starting the mic…');
+        el.querySelector('.fb-x').focus({ preventScroll: true });
+        if (tuner) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { tunerIdle('This browser can’t use the mic.'); return; }
+        // Made inside the tap so phones let it make sound decisions; nothing is played.
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const t = tuner = { ctx, hist: [], quiet: 0, midi: null, cents: 0 };
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+            if (tuner !== t) { stream.getTracks().forEach(tr => tr.stop()); return; } // closed while asking
+            t.stream = stream;
+            await ctx.resume();
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 4096;
+            ctx.createMediaStreamSource(stream).connect(analyser);
+            t.analyser = analyser;
+            t.buf = new Float32Array(analyser.fftSize);
+            t.nsdf = new Float32Array(Math.ceil(ctx.sampleRate / 60) + 2);
+            tunerIdle('Play a string.');
+            t.timer = setInterval(tunerTick, 50);
+        } catch (e) {
+            if (tuner !== t) return;
+            tunerStopAudio();
+            tunerIdle(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'Allow the mic to use the tuner.' : 'No mic found.');
+        }
+    }
+
+    function tunerStopAudio() {
+        if (!tuner) return;
+        clearInterval(tuner.timer);
+        if (tuner.stream) tuner.stream.getTracks().forEach(tr => tr.stop());
+        try { tuner.ctx.close(); } catch (e) {}
+        tuner = null;
+    }
+
+    function closeTuner() {
+        tunerStopAudio();
+        document.getElementById('tuner').hidden = true;
+        document.querySelector('.nav-tuner')?.classList.remove('on');
+    }
+
+    function tunerRef(delta) {
+        tunerA4 = Math.min(450, Math.max(430, tunerA4 + delta));
+        localStorage.setItem('tunerA4', String(tunerA4));
+        document.getElementById('tunerRefLabel').textContent = 'A = ' + tunerA4;
+        if (tuner) tuner.hist = [];
+    }
+
+    function tunerIdle(message) {
+        const el = document.getElementById('tuner');
+        el.classList.add('idle');
+        el.classList.remove('in-tune');
+        document.getElementById('tunerNote').innerHTML = '&ndash;';
+        document.getElementById('tunerNeedle').style.left = '50%';
+        document.getElementById('tunerCents').textContent = message;
+        document.querySelectorAll('#tunerStrings span').forEach(s => s.classList.remove('on'));
+    }
+
+    function tunerTick() {
+        const t = tuner;
+        if (!t || !t.analyser) return;
+        t.analyser.getFloatTimeDomainData(t.buf);
+        const freq = tunerPitch(t.buf, t.ctx.sampleRate, t.nsdf);
+        if (!freq) {
+            // Hold the last reading through short gaps so the note doesn't flicker as it rings out.
+            if (++t.quiet === 14) { t.hist = []; t.midi = null; tunerIdle('Play a string.'); }
+            return;
+        }
+        t.quiet = 0;
+        t.hist.push(freq);
+        if (t.hist.length > 5) t.hist.shift();
+        const f = [...t.hist].sort((a, b) => a - b)[t.hist.length >> 1];
+        const exact = 69 + 12 * Math.log2(f / tunerA4);
+        const midi = Math.round(exact);
+        const cents = (exact - midi) * 100;
+        if (midi !== t.midi) { t.midi = midi; t.cents = cents; }
+        else t.cents += (cents - t.cents) * 0.35;
+        tunerShow(midi, t.cents);
+    }
+
+    function tunerShow(midi, cents) {
+        const el = document.getElementById('tuner');
+        const inTune = Math.abs(cents) < 3;
+        el.classList.remove('idle');
+        el.classList.toggle('in-tune', inTune);
+        const [letter, acc] = TUNER_NOTES[((midi % 12) + 12) % 12];
+        document.getElementById('tunerNote').innerHTML = letter + (acc ? '<span class="acc">' + acc + '</span>' : '') + '<sub>' + (Math.floor(midi / 12) - 1) + '</sub>';
+        document.getElementById('tunerNeedle').style.left = (50 + Math.max(-50, Math.min(50, cents))) + '%';
+        const c = Math.round(Math.abs(cents));
+        document.getElementById('tunerCents').textContent = inTune ? 'In tune' : c + (c === 1 ? ' cent ' : ' cents ') + (cents > 0 ? 'sharp' : 'flat');
+        document.querySelectorAll('#tunerStrings span').forEach(s => s.classList.toggle('on', +s.dataset.midi === midi));
+    }
+
+    // McLeod pitch method: normalized autocorrelation, first strong peak wins.
+    // Returns Hz, or 0 when it's too quiet or not clearly pitched.
+    function tunerPitch(buf, sampleRate, nsdf) {
+        const N = 2048;
+        const x = buf.subarray(buf.length - N);
+        let power = 0;
+        for (let i = 0; i < N; i++) power += x[i] * x[i];
+        if (Math.sqrt(power / N) < 0.008) return 0;
+        const minTau = Math.floor(sampleRate / 1100);
+        const maxTau = Math.min(Math.floor(sampleRate / 60), N - 2);
+        for (let tau = minTau; tau <= maxTau + 1; tau++) {
+            let acf = 0, m = 0;
+            for (let i = 0; i < N - tau; i++) { const a = x[i], b = x[i + tau]; acf += a * b; m += a * a + b * b; }
+            nsdf[tau] = m ? 2 * acf / m : 0;
+        }
+        let tau = minTau;
+        while (tau <= maxTau && nsdf[tau] > 0) tau++; // skip the lobe around zero lag
+        const peaks = [];
+        let best = -1, bestTau = 0, inLobe = false;
+        for (; tau <= maxTau; tau++) {
+            const v = nsdf[tau];
+            if (v > 0) { inLobe = true; if (v > best) { best = v; bestTau = tau; } }
+            else if (inLobe) { peaks.push([bestTau, best]); inLobe = false; best = -1; }
+        }
+        if (inLobe) peaks.push([bestTau, best]);
+        if (!peaks.length) return 0;
+        const top = Math.max(...peaks.map(p => p[1]));
+        if (top < 0.6) return 0;
+        let T = peaks.find(p => p[1] >= 0.9 * top)[0];
+        const a = nsdf[T - 1], b = nsdf[T], c = nsdf[T + 1];
+        const den = a - 2 * b + c;
+        if (den) T += 0.5 * (a - c) / den;
+        return sampleRate / T;
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !document.getElementById('tuner').hidden && !document.querySelector('dialog[open]')) closeTuner();
+    });
+    // Leaving the tab turns the mic off.
+    document.addEventListener('visibilitychange', () => { if (document.hidden && tuner) closeTuner(); });
 
     function openFeedback(opts = {}) {
         const dlg = document.getElementById('fbDialog');
