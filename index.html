@@ -6270,6 +6270,12 @@
         // Placed before the frame loads: moving a loading frame restarts it, and
         // the tool's height report could get lost on the way.
         if (stepEl) placeToolPanel();
+        // The tool unfolds from the click that opened it, or from the step's Open Tool button.
+        // Skipped when it sits inside a card that is already unfolding.
+        const btn = stepEl && stepEl.querySelector('.open-tool-btn');
+        const from = toolUnfoldFrom || (btn && btn.offsetParent ? centerOf(btn) : null);
+        if (from && !(toolUnfoldFrom && panel.classList.contains('embedded'))) unfoldIn(panel, from.x, from.y);
+        toolUnfoldFrom = null;
         frame.src = src;
         if (stepEl) {
             if (!panel.classList.contains('side') && !panel.classList.contains('incol')) setTimeout(() => {
@@ -6608,20 +6614,51 @@
                 b.appendChild(hint);
             }
             if (running && i === timerCurrentStep) b.setAttribute('aria-current', 'step');
-            b.onclick = () => focusView(i);
+            b.onclick = (e) => focusView(i, true, e);
             list.appendChild(b);
         });
         const cur = list.querySelector('.viewing');
         if (cur && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
+    // A step, or its tool, opens like a ripple from the point you clicked.
+    // Off when the device asks for less motion.
+    let lastViewedStepEl = null;
+    let toolUnfoldFrom = null;
+    function unfoldIn(el, x, y) {
+        if (!el || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const cx = Math.max(0, Math.min(r.width, x - r.left));
+        const cy = Math.max(0, Math.min(r.height, y - r.top));
+        const far = Math.ceil(Math.hypot(Math.max(cx, r.width - cx), Math.max(cy, r.height - cy)));
+        el.animate(
+            [{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${far}px at ${cx}px ${cy}px)` }],
+            { duration: 840, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+        [...el.children].forEach((k, n) => k.animate(
+            [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 520, delay: 240 + Math.min(n, 8) * 60, easing: 'ease-out', fill: 'backwards' }));
+    }
+    function centerOf(el) {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
     // Shows step i: the one being practiced, or one you're looking ahead or back at.
-    function focusView(i, openTool = true) {
+    function focusView(i, openTool = true, ev = null) {
         if (!currentSession || !currentSession.steps[i]) return;
         focusIndex = i;
         const stepEls = document.querySelectorAll('#toolSteps .tool-step');
         stepEls.forEach((el, j) => el.classList.toggle('viewing', j === i));
         renderRail();
+        // A newly shown step unfolds from where you clicked, or from its place in the step list.
+        toolUnfoldFrom = null;
+        if (stepEls[i] && stepEls[i] !== lastViewedStepEl) {
+            const railBtn = document.querySelector('#railList .rail-step.viewing');
+            const from = ev && ev.detail ? { x: ev.clientX, y: ev.clientY } : (railBtn ? centerOf(railBtn) : null);
+            if (from) { unfoldIn(stepEls[i], from.x, from.y); toolUnfoldFrom = from; }
+        }
+        lastViewedStepEl = stepEls[i] || null;
         const back = document.getElementById('focusBack');
         back.hidden = !document.body.classList.contains('timer-running') || i === timerCurrentStep;
         document.getElementById('focusBackText').textContent = `You're practicing step ${timerCurrentStep + 1}.`;
@@ -6632,6 +6669,7 @@
             if (ours) openToolPanel(step.url, step.tool, el, false);
             else if (activeStepEl) closeToolPanel();
         } else if (openTool && activeStepEl && activeStepEl !== el) closeToolPanel();
+        toolUnfoldFrom = null; // only for a tool opened by this same click
         const steps = document.getElementById('toolSteps');
         if (steps.getBoundingClientRect().top < 0) steps.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
