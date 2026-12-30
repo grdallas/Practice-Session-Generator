@@ -94,6 +94,7 @@
             --ink: #0d1117;
             --ink-light: #2a313b;
             --ink-muted: #5c6672;
+            --placeholder: #8d949d; /* example text in empty boxes: lighter than anything typed */
             --border: #b9bec6;
             --amber: #1b4d89;
             --accent-hover: #2460a8;
@@ -536,16 +537,17 @@
             font-family: inherit;
             font-size: 1rem;
             border: 1px solid var(--ink);
-            background: var(--paper);
+            background: var(--surface);
             color: var(--ink);
             border-radius: 2px;
         }
+        input[type="text"]::placeholder, input[type="email"]::placeholder { color: var(--placeholder); }
 
         select {
             width: 100%;
             padding: 0.6rem 0.75rem;
             border: 1px solid var(--border);
-            background: var(--paper);
+            background: var(--surface);
             font-family: var(--font-body);
             font-size: 0.9rem;
             color: var(--ink);
@@ -563,7 +565,7 @@
         textarea {
             width: 100%;
             border: 1px solid var(--border);
-            background: var(--paper);
+            background: var(--surface);
             font-family: var(--font-body);
             font-size: 0.9rem;
             color: var(--ink);
@@ -575,7 +577,7 @@
             transition: border-color 0.2s;
         }
         textarea:focus { border-color: var(--ink); }
-        textarea::placeholder { color: var(--ink-muted); font-style: italic; }
+        textarea::placeholder { color: var(--placeholder); }
 
         .slider-wrap {
             display: flex;
@@ -657,7 +659,7 @@
         .acct-line { font-size: 0.92rem; color: var(--ink-light); line-height: 1.5; margin: 0; }
         .acct-line b { color: var(--ink); }
         .acct-form { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
-        .acct-form input { flex: 1; min-width: 0; padding: 0.65rem 0.75rem; font-family: inherit; font-size: 1rem; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; }
+        .acct-form input { flex: 1; min-width: 0; padding: 0.65rem 0.75rem; font-family: inherit; font-size: 1rem; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); border-radius: 0; }
         .acct-form input.acct-code { flex: 0 1 11rem; font-size: 1.35rem; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
         .acct-btn { background: var(--amber); color: var(--paper); border: none; font-family: var(--font-display); font-weight: 900; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.02em; padding: 0.6rem 1.2rem; cursor: pointer; white-space: nowrap; }
         .acct-btn:hover:not(:disabled) { background: var(--ink); }
@@ -844,7 +846,7 @@
             background: var(--surface); border: 1px solid var(--border); border-radius: 0;
             padding: 0.45rem 0.6rem; min-height: 2.4rem;
         }
-        .step-note textarea::placeholder { color: var(--ink-muted); }
+        .step-note textarea::placeholder { color: var(--placeholder); }
         .step-note textarea:focus { outline: 2px solid var(--amber); outline-offset: -1px; border-color: var(--amber); }
         .var-intro { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--ink-muted); }
         .var-item { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.75rem; padding: 0.65rem 0; border-top: 1px solid var(--border); }
@@ -1019,7 +1021,7 @@
             max-height: 120px;
             line-height: 1.5;
         }
-        .ask-panel-input::placeholder { color: rgba(255,255,255,0.35); font-style: italic; }
+        .ask-panel-input::placeholder { color: rgba(255,255,255,0.45); }
         .ask-panel-input:focus { border-color: var(--amber); }
         .ask-panel-send {
             background: var(--amber);
@@ -1784,7 +1786,7 @@
         .custom-instructions-textarea {
             width: 100%;
             border: 1px solid var(--border);
-            background: var(--paper);
+            background: var(--surface);
             font-family: var(--font-body);
             font-size: 0.85rem;
             color: var(--ink);
@@ -1796,7 +1798,7 @@
             transition: border-color 0.2s;
         }
         .custom-instructions-textarea:focus { border-color: var(--ink); }
-        .custom-instructions-textarea::placeholder { color: var(--ink-muted); font-style: italic; }
+        .custom-instructions-textarea::placeholder { color: var(--placeholder); }
         .custom-instructions-hint {
             font-size: 0.68rem;
             color: var(--ink-muted);
