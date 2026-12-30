@@ -308,6 +308,34 @@
         }
         @media (prefers-reduced-motion: reduce) { .tuner-needle, .tuner-note { transition: none; } }
 
+        /* Save to Log sheet: pick the steps you did and how long */
+        .ls-sub { margin: -0.4rem 0 0; font-size: 0.85rem; color: var(--ink-muted); }
+        .ls-rows { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+        .ls-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.4rem 0.7rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+        .ls-check, .ls-min { margin: 0; text-transform: none; letter-spacing: normal; font-weight: 400; }
+        .ls-check { display: flex; align-items: center; gap: 0.55rem; min-width: 0; cursor: pointer; font-size: 0.92rem; color: var(--ink); }
+        .ls-check input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--amber); }
+        .ls-num { font-family: var(--font-display); font-weight: 700; color: var(--second); flex: none; }
+        .ls-name { line-height: 1.3; overflow-wrap: anywhere; }
+        .ls-min { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--ink-muted); }
+        .ls-min input {
+            width: 3.4rem; box-sizing: border-box; padding: 0.3rem 0.4rem; text-align: right; font: inherit; font-size: 1rem;
+            font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 0;
+        }
+        .ls-min input:focus { outline: 2px solid var(--amber); outline-offset: -1px; border-color: var(--amber); }
+        .ls-row.off .ls-name, .ls-row.off .ls-num, .ls-row.off .ls-min { opacity: 0.45; }
+        .ls-note-btn {
+            background: none; border: none; cursor: pointer; padding: 0.3rem 0 0.3rem 0.2rem; min-width: 3.4rem; text-align: right;
+            font: inherit; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--second);
+        }
+        .ls-note-btn:hover { color: var(--ink); }
+        .ls-note-btn.has { color: var(--green); }
+        .fb-dialog .ls-note { grid-column: 1 / -1; min-height: 3.2rem; }
+        .ls-total { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+        .ls-skip { background: none; border: none; cursor: pointer; padding: 0; font: inherit; font-size: 0.85rem; color: var(--ink-muted); text-decoration: underline; }
+        .ls-skip:hover { color: var(--ink); }
+        .log-partial { font-size: 0.7rem; letter-spacing: 0.04em; color: var(--ink-muted); }
+
         /* Practice pages as ledger tabs; the page you're on is the light tab joined to the page */
         .nav-tabs {
             display: flex;
@@ -2965,6 +2993,22 @@
     <div class="tuner-read"><span aria-hidden="true">flat</span><output id="tunerCents" aria-live="polite">Play a string.</output><span aria-hidden="true">sharp</span></div>
     <div class="tuner-strings" id="tunerStrings" aria-hidden="true"><span data-midi="40">E</span><span data-midi="45">A</span><span data-midi="50">D</span><span data-midi="55">G</span><span data-midi="59">B</span><span data-midi="64">E</span></div>
 </section>
+<dialog class="fb-dialog" id="logSheet" aria-labelledby="logSheetTitle">
+    <form onsubmit="saveLogSheet(); return false;">
+        <div class="fb-head">
+            <h2 id="logSheetTitle">Save to Log</h2>
+            <button type="button" class="fb-x" onclick="closeLogSheet()" aria-label="Close">&times;</button>
+        </div>
+        <p class="ls-sub" id="logSheetSub"></p>
+        <div class="ls-rows" id="logSheetRows"></div>
+        <div class="ls-total"><span>Total</span><span id="logSheetTotal"></span></div>
+        <p class="fb-err" id="logSheetErr" hidden></p>
+        <div class="fb-foot">
+            <button type="button" class="ls-skip" onclick="closeLogSheet()" id="logSheetSkip">Cancel</button>
+            <button type="submit" class="fb-send">Save to Log</button>
+        </div>
+    </form>
+</dialog>
 <dialog class="fb-dialog" id="fbDialog" aria-labelledby="fbTitle">
     <form id="fbForm" method="dialog" novalidate>
         <div class="fb-head">
@@ -3174,8 +3218,8 @@
                     <button class="timer-panel-btn" onclick="timerExtend(120)" title="+2 minutes">+2</button>
                     <button class="timer-panel-btn" onclick="timerExtend(300)" title="+5 minutes">+5</button>
                     <button class="timer-panel-btn" onclick="toggleStepStar()" id="timerStarBtn" title="Star this step — more like it in future sessions">☆</button>
-                    <button class="timer-panel-btn" onclick="timerComplete()" id="timerCompleteBtn" title="Log this step and continue" style="color:var(--amber); font-size:0.65rem; letter-spacing:0.04em;">Log</button>
-                    <button class="timer-panel-btn" onclick="timerSkip()" title="Move to next step (Log first if you want this step recorded)">⏭ Next</button>
+                    <button class="timer-panel-btn" onclick="timerComplete()" id="timerCompleteBtn" title="Mark this step done" style="color:var(--amber); font-size:0.65rem; letter-spacing:0.04em;">Done</button>
+                    <button class="timer-panel-btn" onclick="timerSkip()" title="Move to the next step">⏭ Next</button>
                     <button class="timer-panel-btn danger" onclick="timerStop()" title="Stop session">✕</button>
                 </div>
                 </div>
@@ -3198,7 +3242,7 @@
             </div>
         </div>
         <div class="session-footer">
-            <button class="regen-btn" onclick="logSession()" id="logSessionBtn" style="display:none;">Save to Log</button>
+            <button class="regen-btn" onclick="openLogSheet()" id="logSessionBtn" style="display:none;">Save to Log</button>
             <button class="fav-session-btn" id="favSessionBtn" onclick="favoriteCurrentSession()" style="display:none;">★ Favorite</button>
             <button class="regen-btn" onclick="generateSession()">Regenerate</button>
         </div>
@@ -4652,11 +4696,11 @@
     }
 
     // ── Practice Log ──────────────────────────────────────────────────────
-    function logSession(isAuto) {
+    function logSession(isAuto, picked = null) {
         if (!currentSession) return;
         try {
             const existing = JSON.parse(localStorage.getItem('practiceLog') || '[]');
-            const entry = { ...currentSessionEntry(), date: new Date().toISOString(), completed: true };
+            const entry = { ...currentSessionEntry(), date: new Date().toISOString(), completed: true, ...(picked || {}) };
             // Saving the same session twice makes a second entry, which needs its own id.
             if (existing.some(e => e.id === entry.id)) entry.id = Date.now();
             existing.unshift(entry);
@@ -4674,6 +4718,130 @@
                 if (btn) { btn.textContent = 'Saved ✓'; setTimeout(() => { btn.textContent = 'Save to Log'; }, 2000); }
             }
         } catch(e) { console.error('Log error:', e); }
+    }
+
+    // ── Save to Log sheet ─────────────────────────────────────────────────
+    // Pick the steps you actually did and how long, then save. Opens from
+    // Save to Log and when a session is stopped partway.
+    function openLogSheet(opts = {}) {
+        if (!currentSession) return;
+        const dlg = document.getElementById('logSheet');
+        if (dlg.open) return;
+        const steps = currentSession.steps || [];
+        const timed = timerStepLog.some(Boolean);
+        document.getElementById('logSheetTitle').textContent = opts.stopped ? 'Save what you did?' : 'Save to Log';
+        document.getElementById('logSheetSub').textContent = currentSession.title || 'Practice Session';
+        document.getElementById('logSheetSkip').textContent = opts.stopped ? 'Don’t save' : 'Cancel';
+        document.getElementById('logSheetErr').hidden = true;
+        const rows = document.getElementById('logSheetRows');
+        rows.innerHTML = '';
+        steps.forEach((step, i) => {
+            const logged = timerStepLog[i];
+            const planned = parseInt(step.duration) || 0;
+            const did = timed ? !!(logged && logged.seconds >= 30) : true;
+            const minutes = logged && logged.seconds ? Math.max(1, Math.round(logged.seconds / 60)) : planned;
+            const row = document.createElement('div');
+            row.className = 'ls-row' + (did ? '' : ' off');
+            row.dataset.index = i;
+            const check = document.createElement('label');
+            check.className = 'ls-check';
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = did;
+            const num = document.createElement('span');
+            num.className = 'ls-num';
+            num.textContent = String(i + 1).padStart(2, '0');
+            const name = document.createElement('span');
+            name.className = 'ls-name';
+            name.textContent = step.tool || 'Practice';
+            check.append(box, num, name);
+            const minWrap = document.createElement('label');
+            minWrap.className = 'ls-min';
+            const min = document.createElement('input');
+            min.type = 'number';
+            min.inputMode = 'numeric';
+            min.min = '0';
+            min.max = '300';
+            min.value = minutes || '';
+            min.disabled = !did;
+            min.setAttribute('aria-label', `Minutes on ${step.tool || 'this step'}`);
+            minWrap.append(min, 'min');
+            const noteId = stepNoteId(step, i);
+            const existing = getVariations().find(v => v.id === noteId);
+            const noteBtn = document.createElement('button');
+            noteBtn.type = 'button';
+            noteBtn.className = 'ls-note-btn' + (existing ? ' has' : '');
+            noteBtn.textContent = existing ? 'Note ✓' : 'Note';
+            noteBtn.setAttribute('aria-expanded', 'false');
+            const note = document.createElement('textarea');
+            note.className = 'ls-note';
+            note.hidden = true;
+            note.maxLength = 600;
+            note.placeholder = 'What did you do with it?';
+            note.setAttribute('aria-label', `What you did with ${step.tool || 'this step'}`);
+            note.value = existing ? existing.text : '';
+            noteBtn.onclick = () => {
+                note.hidden = !note.hidden;
+                noteBtn.setAttribute('aria-expanded', String(!note.hidden));
+                if (!note.hidden) note.focus();
+            };
+            box.onchange = () => { row.classList.toggle('off', !box.checked); min.disabled = !box.checked; logSheetTotal(); };
+            min.oninput = logSheetTotal;
+            row.append(check, minWrap, noteBtn, note);
+            rows.appendChild(row);
+        });
+        logSheetTotal();
+        dlg.showModal();
+    }
+
+    function logSheetPicks() {
+        return [...document.querySelectorAll('#logSheetRows .ls-row')].map(row => {
+            const minutes = Math.max(0, Math.min(300, parseInt(row.querySelector('.ls-min input').value) || 0));
+            return { index: +row.dataset.index, did: row.querySelector('.ls-check input').checked, minutes, note: row.querySelector('.ls-note').value };
+        });
+    }
+
+    function logSheetTotal() {
+        const total = logSheetPicks().filter(p => p.did).reduce((sum, p) => sum + p.minutes, 0);
+        document.getElementById('logSheetTotal').textContent = total + ' min';
+    }
+
+    function closeLogSheet() { document.getElementById('logSheet').close(); }
+
+    function saveLogSheet() {
+        const picks = logSheetPicks();
+        const steps = currentSession.steps || [];
+        // Notes are kept whether or not the step is ticked.
+        picks.forEach(p => {
+            const step = steps[p.index];
+            if (!step) return;
+            const id = stepNoteId(step, p.index);
+            const had = (getVariations().find(v => v.id === id) || {}).text || '';
+            if (p.note.trim() !== had.trim()) saveStepNote(id, step, p.note);
+            const cardBox = document.querySelector(`.tool-step[data-index="${p.index}"] .step-note textarea`);
+            if (cardBox) cardBox.value = p.note.trim() ? p.note : cardBox.value;
+        });
+        const done = picks.filter(p => p.did && steps[p.index]);
+        if (!done.length) {
+            const err = document.getElementById('logSheetErr');
+            err.textContent = 'Tick at least one step.';
+            err.hidden = false;
+            return;
+        }
+        const totalSeconds = done.reduce((sum, p) => sum + p.minutes * 60, 0);
+        const partial = done.length < steps.length;
+        logSession(false, {
+            steps: done.map(p => ({
+                name: steps[p.index].tool || 'Practice',
+                planned: steps[p.index].duration || '—',
+                actual: p.minutes ? formatTime(p.minutes * 60) : '—',
+                instruction: steps[p.index].instruction || ''
+            })),
+            totalTime: totalSeconds ? formatTime(totalSeconds) : '—',
+            completed: !partial,
+            ...(partial ? { partial: true } : {})
+        });
+        closeLogSheet();
     }
 
     // ── Practice Log — Calendar ──────────────────────────────────────────────
@@ -4793,7 +4961,7 @@
                 <div class="log-entry-header" onclick="this.parentElement.classList.toggle('open')">
                     <span class="log-entry-date">${new Date(entry.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
                     <span class="log-entry-title">${escapeHtml(entry.title)}</span>
-                    <span class="log-entry-meta">${entry.totalTime !== '—' ? escapeHtml(entry.totalTime) : ''}</span>
+                    <span class="log-entry-meta">${entry.totalTime !== '—' ? escapeHtml(entry.totalTime) : ''}${entry.partial ? ' <span class="log-partial">· partial</span>' : ''}</span>
                     <button class="fav-star ${getFavorites().some(f => f.id === entry.id) ? 'starred' : ''}" onclick="toggleFavFromLog(event, ${Number(entry.id)})" title="Favorite">★</button>
                     <span class="log-entry-chevron">›</span>
                     <button class="log-entry-delete" onclick="deleteLogEntry(event, ${Number(entry.id)})" title="Delete">✕</button>
@@ -6672,14 +6840,14 @@
             // like the Log button wasn't doing anything even though it was.
             const toast = document.getElementById('logToast');
             if (toast) {
-                toast.textContent = `Logged: ${step.tool || 'Practice'} ✓`;
+                toast.textContent = `${step.tool || 'Practice'} marked done ✓`;
                 toast.classList.add('visible');
                 setTimeout(() => { toast.classList.remove('visible'); toast.textContent = 'Session saved ✓'; }, 2500);
             }
             const logBtn = document.getElementById('timerCompleteBtn');
             if (logBtn) {
                 const originalText = logBtn.textContent;
-                logBtn.textContent = 'Logged ✓';
+                logBtn.textContent = 'Done ✓';
                 setTimeout(() => { logBtn.textContent = originalText; }, 1200);
             }
         }
@@ -6699,6 +6867,12 @@
     }
 
     function timerStop() {
+        // Keep the time on the step they stopped in, so the sheet can offer it.
+        if (currentSession && currentSession.steps[timerCurrentStep] && timerStepElapsed >= 30 && !timerStepLog[timerCurrentStep]) {
+            timerStepLog[timerCurrentStep] = { name: currentSession.steps[timerCurrentStep].tool || 'Practice', seconds: timerStepElapsed };
+        }
+        const practiced = timerSessionElapsed >= 60;
+        setTimeout(() => { if (practiced && currentSession) openLogSheet({ stopped: true }); }, 0);
         clearInterval(timerInterval);
         clearInterval(timerElapsedInterval);
         timerInterval = null;
